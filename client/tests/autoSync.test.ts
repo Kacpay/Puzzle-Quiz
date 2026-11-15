@@ -1,0 +1,44 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({ get: vi.fn(), sync: vi.fn(), remove: vi.fn(), subscribe: vi.fn() }));
+vi.mock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: mocks.subscribe } }));
+vi.mock('../src/account/session', () => ({ captureSessionState: () => ({ session: mocks.get() }) }));
+vi.mock('../src/progress/syncProgress', () => ({ synchronizeProgress: mocks.sync }));
+const session = { userId: 'A', accessToken: 'token' };
+beforeEach(() => {
+  vi.useFakeTimers(); vi.resetAllMocks();
+  mocks.get.mockReturnValue(session);
+  mocks.sync.mockResolvedValue({});
+  mocks.subscribe.mockReturnValue({ remove: mocks.remove });
+});
+afterEach(() => { vi.useRealTimers(); });
+it('retries offline failures in foreground, pauses in background and removes listeners', async () => {
+  mocks.sync.mockRejectedValueOnce(new Error('offline'));
+  const { startProgressSync } = await import('../src/progress/autoSync');
+  const stop = startProgressSync();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(mocks.sync).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(30000);
+  expect(mocks.sync).toHaveBeenCalledTimes(2);
+  const listener = mocks.subscribe.mock.calls[0][1];
+  listener('background');
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(mocks.sync).toHaveBeenCalledTimes(2);
+  listener('active');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(mocks.sync).toHaveBeenCalledTimes(3);
+  stop();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(mocks.sync).toHaveBeenCalledTimes(3);
+  expect(mocks.remove).toHaveBeenCalledOnce();
+});
+it('reads the current account on each retry and does not sync guests', async () => {
+  const { startProgressSync } = await import('../src/progress/autoSync');
+  mocks.get.mockReturnValue(null);
+  const stop = startProgressSync();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(mocks.sync).not.toHaveBeenCalled();
+  mocks.get.mockReturnValue({ userId: 'B', accessToken: 'token-B' });
+  await vi.advanceTimersByTimeAsync(30000);
+  expect(mocks.sync).toHaveBeenCalledWith({ userId: 'B', accessToken: 'token-B' });
+  stop();
+});

@@ -1,0 +1,43 @@
+import type { LocalProgress } from '../models/progress';
+import { apiClient, type AuthResponse, type Credentials, type ProfileResponse, type RegistrationCredentials } from '../services/api/client';
+import { accountSessionStore, captureSessionState, assertCurrentSessionState } from './session';
+import { synchronizeProgress } from '../progress/syncProgress';
+import { GUEST_ACCOUNT_ID, localProgressStore } from '../progress/progressStore';
+
+export async function authenticate(
+  credentials: Credentials | RegistrationCredentials,
+  registering: boolean,
+): Promise<AuthResponse> {
+  const identity = captureSessionState();
+  const session = registering
+    ? await apiClient.register(credentials as RegistrationCredentials)
+    : await apiClient.login(credentials);
+  assertCurrentSessionState(identity);
+  await accountSessionStore.set(session);
+  // Successful authentication must not be reported as failed when only synchronization fails.
+  try { await synchronizeProgress(session); } catch { /* Pending progress remains local. */ }
+  return session;
+}
+
+export async function loadAccountProgress(): Promise<{ profile: ProfileResponse | null; progress: LocalProgress }> {
+  const identity = captureSessionState();
+  const storedSession = identity.session;
+  const local = await localProgressStore.get(storedSession?.userId ?? GUEST_ACCOUNT_ID);
+  assertCurrentSessionState(identity);
+  if (!storedSession) return { profile: null, progress: local };
+
+  const [profile, progress] = await Promise.all([apiClient.getProfile(storedSession), synchronizeProgress(storedSession)]);
+  assertCurrentSessionState(identity);
+  return { profile, progress };
+}
+
+export async function loadLocalProgress(): Promise<LocalProgress> {
+  const identity = captureSessionState();
+  const progress = await localProgressStore.get(identity.session?.userId ?? GUEST_ACCOUNT_ID);
+  assertCurrentSessionState(identity);
+  return progress;
+}
+
+export async function signOut(): Promise<void> {
+  await accountSessionStore.clear();
+}

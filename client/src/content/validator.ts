@@ -1,0 +1,134 @@
+import type { Board, Category, Question } from '../models/content';
+import { boards } from './boards';
+import { categories } from './categories';
+import { questions } from './questions';
+
+export type ContentValidationCode =
+  | 'duplicate_category_id'
+  | 'duplicate_board_id'
+  | 'duplicate_question_id'
+  | 'board_category_missing'
+  | 'question_board_missing'
+  | 'invalid_grid_dimensions'
+  | 'insufficient_questions';
+
+export type ContentValidationDiagnostic = {
+  code: ContentValidationCode;
+  message: string;
+  entityId: string;
+  boardId?: string;
+};
+
+export type ContentValidationResult = {
+  valid: boolean;
+  diagnostics: readonly ContentValidationDiagnostic[];
+};
+
+export type ContentData = {
+  categories: readonly Category[];
+  boards: readonly Board[];
+  questions: readonly Question[];
+};
+
+const duplicateIds = (
+  ids: readonly string[],
+  code: ContentValidationCode,
+  entityName: string,
+): ContentValidationDiagnostic[] => {
+  const counts = new Map<string, number>();
+  ids.forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1));
+
+  return [...counts]
+    .filter(([, count]) => count > 1)
+    .map(([id]) => ({
+      code,
+      entityId: id,
+      message: `${entityName} id "${id}" is defined more than once.`,
+    }));
+};
+
+/**
+ * Validates relationships and playability requirements for local content.
+ *
+ * This function does not mutate its inputs, making it suitable for build-time
+ * checks as well as tests with hand-written content fixtures.
+ */
+export const validateContent = ({
+  categories: contentCategories,
+  boards: contentBoards,
+  questions: contentQuestions,
+}: ContentData): ContentValidationResult => {
+  const diagnostics: ContentValidationDiagnostic[] = [
+    ...duplicateIds(
+      contentCategories.map((category) => category.id),
+      'duplicate_category_id',
+      'Category',
+    ),
+    ...duplicateIds(
+      contentBoards.map((board) => board.id),
+      'duplicate_board_id',
+      'Board',
+    ),
+    ...duplicateIds(
+      contentQuestions.map((question) => question.id),
+      'duplicate_question_id',
+      'Question',
+    ),
+  ];
+
+  const categoryIds = new Set(contentCategories.map((category) => category.id));
+  const boardIds = new Set(contentBoards.map((board) => board.id));
+
+  contentBoards.forEach((board) => {
+    if (!categoryIds.has(board.categoryId)) {
+      diagnostics.push({
+        code: 'board_category_missing',
+        entityId: board.id,
+        message: `Board "${board.id}" references missing category "${board.categoryId}".`,
+      });
+    }
+
+    const { rows, columns } = board.grid;
+    if (!Number.isInteger(rows) || rows < 1 || !Number.isInteger(columns) || columns < 1) {
+      diagnostics.push({
+        code: 'invalid_grid_dimensions',
+        entityId: board.id,
+        message: `Board "${board.id}" must have positive integer grid dimensions.`,
+        boardId: board.id,
+      });
+      return;
+    }
+
+    const questionCount = contentQuestions.filter((question) => question.boardId === board.id).length;
+    const requiredQuestionCount = rows * columns;
+    if (questionCount < requiredQuestionCount) {
+      diagnostics.push({
+        code: 'insufficient_questions',
+        entityId: board.id,
+        boardId: board.id,
+        message: `Board "${board.id}" has ${questionCount} question(s), but needs ${requiredQuestionCount}.`,
+      });
+    }
+  });
+
+  contentQuestions.forEach((question) => {
+    if (!boardIds.has(question.boardId)) {
+      diagnostics.push({
+        code: 'question_board_missing',
+        entityId: question.id,
+        boardId: question.boardId,
+        message: `Question "${question.id}" references missing board "${question.boardId}".`,
+      });
+    }
+  });
+
+  return {
+    valid: diagnostics.length === 0,
+    diagnostics,
+  };
+};
+
+export const validateLocalContent = (): ContentValidationResult =>
+  validateContent({ categories, boards, questions });
+
+export const isLocalContentValid = (): boolean => validateLocalContent().valid;
