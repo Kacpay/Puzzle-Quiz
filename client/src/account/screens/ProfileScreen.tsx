@@ -68,7 +68,6 @@ function ProfileView() {
         <Text style={{ color: colors.muted, marginTop: 8 }}>Ukończone plansze: {progress.completedBoards.length}</Text>
         <Text style={{ color: colors.muted, marginTop: 4 }}>Punkty: {totalPoints}</Text>
       </View>
-      <PrimaryButton label="Ustawienia rozgrywki" variant="ghost" onPress={() => undefined} />
       {session && (
         <PrimaryButton
           label="Wyloguj"
