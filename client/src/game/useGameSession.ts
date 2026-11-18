@@ -1,30 +1,74 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 
 import { contentCatalog } from '../content/catalog';
-import { gameConfig } from '../config/gameConfig';
+import { answerFeedbackMs, gameConfig, puzzlePlacementFeedbackMs } from '../config/gameConfig';
+import type { Question } from '../models/content';
 import type { GameAnswer, GameResult } from '../models/game';
 import { saveSuccessfulGame } from '../progress/progressService';
-import { createGameSession, getTotalPieces, submitAnswer, type GameSession } from './gameSession';
-import { captureSessionState, isCurrentSessionState } from '../account/session';
+import { createGameSession, getTotalPieces, reduceGameSession, shuffleQuestions, submitAnswer, type GameSession } from './gameSession';
+import { captureSessionState, isCurrentSessionState, sessionNavigation } from '../account/session';
 
-type AnswerAction = { answer: GameAnswer; randomValue: number };
+export type AnswerFeedback = {
+  kind: 'answer';
+  question: Question;
+  optionId: GameAnswer;
+  correct: boolean;
+  revealedPieceId?: number;
+};
+
+type Feedback = AnswerFeedback | { kind: 'placement'; revealedPieceId: number };
+type Attempt = { session: GameSession | null; feedback?: Feedback };
+type AttemptAction =
+  | { type: 'answer'; question: Question; optionId: GameAnswer; randomValue: number }
+  | { type: 'place_piece'; previous: GameSession; next: GameSession }
+  | { type: 'feedback_elapsed'; feedback: Feedback };
+
 type SaveState =
   | { status: 'idle' | 'saving' | 'saved' | 'sync-pending' }
   | { status: 'error'; message: string };
 
-function answerReducer(session: GameSession | null, action: AnswerAction): GameSession | null {
-  return session ? submitAnswer(session, action.answer, gameConfig, () => action.randomValue) : null;
+function attemptReducer(attempt: Attempt, action: AttemptAction): Attempt {
+  const { session, feedback } = attempt;
+  if (action.type === 'feedback_elapsed') {
+    return feedback === action.feedback ? { session } : attempt;
+  }
+  if (!session || feedback) return attempt;
+  if (action.type === 'place_piece') {
+    if (session !== action.previous) return attempt;
+    const revealedPieceId = action.next.revealedPieceIds[session.revealedPieces];
+    return {
+      session: action.next,
+      feedback: revealedPieceId === undefined ? undefined : { kind: 'placement', revealedPieceId },
+    };
+  }
+  if (session.questions[session.currentQuestionIndex] !== action.question) return attempt;
+
+  const next = submitAnswer(session, action.optionId, gameConfig, () => action.randomValue);
+  if (next === session) return attempt;
+  return {
+    session: next,
+    feedback: {
+      kind: 'answer',
+      question: action.question,
+      optionId: action.optionId,
+      correct: next.errors === session.errors,
+      revealedPieceId: next.revealedPieceIds[session.revealedPieces],
+    },
+  };
 }
 
-function initializeSession(boardId: string): GameSession | null {
+function initializeAttempt(boardId: string): Attempt {
   const board = contentCatalog.getBoardById(boardId);
-  return board ? createGameSession(board, contentCatalog.getQuestionsByBoardId(boardId)) : null;
+  if (!board) return { session: null };
+  const questions = shuffleQuestions(contentCatalog.getQuestionsByBoardId(boardId), Math.random);
+  return { session: createGameSession(board, questions) };
 }
 
 // The screen mounts one hook instance per board (keyed by boardId).
 export function useGameSession(boardId: string) {
   const playerIdentity = useRef(captureSessionState()).current;
-  const [session, dispatch] = useReducer(answerReducer, boardId, initializeSession);
+  const [{ session, feedback }, dispatch] = useReducer(attemptReducer, boardId, initializeAttempt);
   const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
   const [saveAttempt, retry] = useReducer((attempt: number) => attempt + 1, 0);
   const saveOperation = useRef<{
@@ -33,6 +77,21 @@ export function useGameSession(boardId: string) {
     promise: ReturnType<typeof saveSuccessfulGame>;
   } | null>(null);
   const result = session?.result;
+
+  useFocusEffect(useCallback(() => {
+    if (!feedback || !isCurrentSessionState(playerIdentity)) return;
+
+    const timer = setTimeout(() => {
+      if (isCurrentSessionState(playerIdentity)) dispatch({ type: 'feedback_elapsed', feedback });
+    }, feedback.kind === 'answer' ? answerFeedbackMs : puzzlePlacementFeedbackMs);
+    const unsubscribe = sessionNavigation.subscribe(() => {
+      if (!isCurrentSessionState(playerIdentity)) clearTimeout(timer);
+    });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [feedback, playerIdentity]));
 
   useEffect(() => {
     if (!result?.isSuccess || !isCurrentSessionState(playerIdentity)) return;
@@ -57,21 +116,33 @@ export function useGameSession(boardId: string) {
     return () => { active = false; };
   }, [result, saveAttempt, playerIdentity]);
 
-  const question = session?.questions.length
-    ? session.questions[session.currentQuestionIndex % session.questions.length]
-    : undefined;
+  const answerFeedback = feedback?.kind === 'answer' ? feedback : undefined;
+  const question = answerFeedback?.question ?? session?.questions[session.currentQuestionIndex];
 
   return {
     board: session?.board,
     session,
     question,
-    result,
+    feedback,
+    answerFeedback,
+    result: isCurrentSessionState(playerIdentity) ? result : undefined,
     totalPieces: session ? getTotalPieces(session.board) : 0,
     maxErrors: gameConfig.maxErrors,
     saveState,
-    answer: (answer: GameAnswer) => {
-      if (session?.status === 'active') dispatch({ answer, randomValue: Math.random() });
+    answer: (optionId: GameAnswer) => {
+      if (question && !feedback && session?.status === 'active' && isCurrentSessionState(playerIdentity)) {
+        dispatch({ type: 'answer', question, optionId, randomValue: Math.random() });
+      }
     },
-    retrySave: () => { if (saveState.status === 'error') retry(); },
+    placePiece: (pieceId: number, fieldId: number) => {
+      if (!session || feedback || !isCurrentSessionState(playerIdentity)) return false;
+      const next = reduceGameSession(session, { type: 'puzzle_placed', pieceId, fieldId }, gameConfig);
+      if (next === session) return false;
+      dispatch({ type: 'place_piece', previous: session, next });
+      return next.revealedPieces > session.revealedPieces;
+    },
+    retrySave: () => {
+      if (saveState.status === 'error' && isCurrentSessionState(playerIdentity)) retry();
+    },
   };
 }

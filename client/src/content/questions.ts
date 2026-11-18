@@ -16,13 +16,14 @@ export const questions: Question[] = [
   {
     id: 'solar-2',
     boardId: 'solar-system',
-    type: 'true_false',
-    text: 'Jowisz jest największą planetą Układu Słonecznego.',
+    type: 'single_choice',
+    text: 'Która planeta Układu Słonecznego jest największa?',
     options: [
-      { id: 'true', label: 'Prawda' },
-      { id: 'false', label: 'Fałsz' },
+      { id: 'jupiter', label: 'Jowisz' },
+      { id: 'saturn', label: 'Saturn' },
+      { id: 'uranus', label: 'Uran' },
     ],
-    correctOptionId: 'true',
+    correctOptionId: 'jupiter',
   },
   {
     id: 'solar-3',
@@ -39,23 +40,26 @@ export const questions: Question[] = [
   {
     id: 'solar-4',
     boardId: 'solar-system',
-    type: 'true_false',
-    text: 'Ziemia jest trzecią planetą od Słońca.',
+    type: 'single_choice',
+    text: 'Którą planetą od Słońca jest Ziemia?',
     options: [
-      { id: 'true', label: 'Prawda' },
-      { id: 'false', label: 'Fałsz' },
+      { id: 'second', label: 'Drugą' },
+      { id: 'third', label: 'Trzecią' },
+      { id: 'fourth', label: 'Czwartą' },
     ],
-    correctOptionId: 'true',
+    correctOptionId: 'third',
   },
   {
     id: 'solar-5',
     boardId: 'solar-system',
-    type: 'matching',
-    text: 'Połącz planetę z jej charakterystyczną cechą.',
-    pairs: [
-      { left: 'Mars', right: 'Czerwona planeta' },
-      { left: 'Wenus', right: 'Najgorętsza planeta' },
+    type: 'single_choice',
+    text: 'Która planeta jest nazywana Czerwoną Planetą?',
+    options: [
+      { id: 'venus', label: 'Wenus' },
+      { id: 'jupiter', label: 'Jowisz' },
+      { id: 'mars', label: 'Mars' },
     ],
+    correctOptionId: 'mars',
   },
   {
     id: 'solar-6',
@@ -84,13 +88,14 @@ export const questions: Question[] = [
   {
     id: 'egypt-2',
     boardId: 'ancient-egypt',
-    type: 'true_false',
-    text: 'Hieroglify były systemem pisma starożytnych Egipcjan.',
+    type: 'single_choice',
+    text: 'Jak nazywają się znaki pisma widoczne na ścianach starożytnych egipskich świątyń?',
     options: [
-      { id: 'true', label: 'Prawda' },
-      { id: 'false', label: 'Fałsz' },
+      { id: 'runes', label: 'Runy' },
+      { id: 'hieroglyphs', label: 'Hieroglify' },
+      { id: 'cuneiform', label: 'Znaki klinowe' },
     ],
-    correctOptionId: 'true',
+    correctOptionId: 'hieroglyphs',
   },
   {
     id: 'egypt-3',
@@ -107,11 +112,13 @@ export const questions: Question[] = [
   {
     id: 'egypt-4',
     boardId: 'ancient-egypt',
-    type: 'matching',
-    text: 'Połącz pojęcie z jego znaczeniem.',
-    pairs: [
-      { left: 'Piramida', right: 'Grobowiec' },
-      { left: 'Papirus', right: 'Materiał piśmienniczy' },
+    type: 'single_choice',
+    text: 'Jak nazywał się materiał do pisania wyrabiany przez Egipcjan z łodyg rośliny rosnącej nad Nilem?',
+    options: [
+      { id: 'parchment', label: 'Pergamin' },
+      { id: 'linen', label: 'Len' },
+      { id: 'papyrus', label: 'Papirus' },
     ],
+    correctOptionId: 'papyrus',
   },
 ];

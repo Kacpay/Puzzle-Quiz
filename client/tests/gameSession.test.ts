@@ -24,7 +24,11 @@ const questions: readonly Question[] = [
     boardId: board.id,
     text: 'First question',
     type: 'single_choice',
-    options: [{ id: 'correct-1', label: 'Correct' }],
+    options: [
+      { id: 'correct-1', label: 'Correct' },
+      { id: 'wrong', label: 'Incorrect' },
+      { id: 'other', label: 'Another incorrect option' },
+    ],
     correctOptionId: 'correct-1',
   },
   {
@@ -32,7 +36,11 @@ const questions: readonly Question[] = [
     boardId: board.id,
     text: 'Second question',
     type: 'single_choice',
-    options: [{ id: 'correct-2', label: 'Correct' }],
+    options: [
+      { id: 'correct-2', label: 'Correct' },
+      { id: 'wrong', label: 'Incorrect' },
+      { id: 'other', label: 'Another incorrect option' },
+    ],
     correctOptionId: 'correct-2',
   },
 ];
@@ -64,7 +72,7 @@ describe('GameSession', () => {
     }
 
     expect(failed.status).toBe('failure');
-    const retried = reduceGameSession(failed, { type: 'retry' }, gameConfig);
+    const retried = reduceGameSession(failed, { type: 'retry' }, gameConfig, () => 0.99);
 
     expect(retried).toEqual(newSession());
     expect(retried.status).toBe('active');

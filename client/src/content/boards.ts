@@ -7,7 +7,7 @@ export const boards: Board[] = [
     name: 'Układ słoneczny',
     description: 'Odsłoń ilustrację planet naszego układu.',
     image: 'solar-system',
-    grid: { rows: 2, columns: 3 },
+    grid: { rows: 2, columns: 2 },
   },
   {
     id: 'ancient-egypt',

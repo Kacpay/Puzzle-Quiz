@@ -1,39 +1,16 @@
-export type QuestionType = 'single_choice' | 'true_false' | 'matching';
-
 export type QuestionOption = {
   id: string;
   label: string;
 };
 
-export type MatchingPair = {
-  left: string;
-  right: string;
-};
-
-type QuestionBase = {
+export type Question = {
   id: string;
   boardId: string;
   text: string;
-};
-
-export type SingleChoiceQuestion = QuestionBase & {
   type: 'single_choice';
-  options: readonly QuestionOption[];
+  options: readonly [QuestionOption, QuestionOption, QuestionOption];
   correctOptionId: string;
 };
-
-export type TrueFalseQuestion = QuestionBase & {
-  type: 'true_false';
-  options: readonly QuestionOption[];
-  correctOptionId: 'true' | 'false';
-};
-
-export type MatchingQuestion = QuestionBase & {
-  type: 'matching';
-  pairs: readonly MatchingPair[];
-};
-
-export type Question = SingleChoiceQuestion | TrueFalseQuestion | MatchingQuestion;
 
 export type Board = {
   id: string;

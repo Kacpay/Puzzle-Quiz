@@ -9,6 +9,7 @@ export type ContentValidationCode =
   | 'duplicate_question_id'
   | 'board_category_missing'
   | 'question_board_missing'
+  | 'invalid_question_options'
   | 'invalid_grid_dimensions'
   | 'insufficient_questions';
 
@@ -118,6 +119,26 @@ export const validateContent = ({
         entityId: question.id,
         boardId: question.boardId,
         message: `Question "${question.id}" references missing board "${question.boardId}".`,
+      });
+    }
+
+    if (
+      question.type !== 'single_choice' ||
+      !Array.isArray(question.options) ||
+      question.options.length !== 3 ||
+      Array.from(question.options).some((option) =>
+        typeof option?.id !== 'string' || !option.id.trim() ||
+        typeof option.label !== 'string' || !option.label.trim(),
+      ) ||
+      new Set(question.options.map(({ id }) => id.trim())).size !== 3 ||
+      new Set(question.options.map(({ label }) => label.trim().toLowerCase())).size !== 3 ||
+      !question.options.some(({ id }) => id === question.correctOptionId)
+    ) {
+      diagnostics.push({
+        code: 'invalid_question_options',
+        entityId: question.id,
+        boardId: question.boardId,
+        message: `Question "${question.id}" must have three distinct options and one valid correct option ID.`,
       });
     }
   });

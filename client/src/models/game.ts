@@ -2,23 +2,19 @@ export type GameConfig = {
   maxErrors: number;
   pointsPerCorrectAnswer: number;
   penaltyPerError: number;
+  pointsPerPlacedPiece: number;
+  penaltyPerWrongPlacement: number;
   completionBonus: number;
 };
 
 export type GameStatus = 'active' | 'success' | 'failure';
 
-export type MatchingAnswer = readonly MatchingAnswerPair[];
-
-export type MatchingAnswerPair = {
-  left: string;
-  right: string;
-};
-
-/** Values accepted by the answer evaluator for each question type. */
-export type GameAnswer = string | MatchingAnswer;
+/** Identifier of the selected option. */
+export type GameAnswer = string;
 
 export type GameEvent =
   | { type: 'answer_submitted'; answer: GameAnswer }
+  | { type: 'puzzle_placed'; pieceId: number; fieldId: number }
   | { type: 'retry' };
 
 export type GameResult = {

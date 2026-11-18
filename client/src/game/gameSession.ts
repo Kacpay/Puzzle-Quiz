@@ -1,11 +1,12 @@
 import type { Board, Question } from '../models/content';
-import type { GameAnswer, GameConfig, GameEvent, GameResult, GameStatus, MatchingAnswer } from '../models/game';
+import type { GameAnswer, GameConfig, GameEvent, GameResult, GameStatus } from '../models/game';
 
 export type GameSession = {
   board: Board;
   questions: readonly Question[];
   currentQuestionIndex: number;
   errors: number;
+  penalty: number;
   score: number;
   /** Number of pieces currently visible (kept for screen-facing consumers). */
   revealedPieces: number;
@@ -21,11 +22,21 @@ export const getTotalPieces = (board: Board) => board.grid.rows * board.grid.col
 
 export type RandomSource = () => number;
 
+export function shuffleQuestions(questions: readonly Question[], random: RandomSource): Question[] {
+  const shuffled = [...questions];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const otherIndex = Math.floor(random() * (index + 1));
+    [shuffled[index], shuffled[otherIndex]] = [shuffled[otherIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
 export const createGameSession = (board: Board, boardQuestions: readonly Question[]): GameSession => ({
   board,
   questions: boardQuestions,
   currentQuestionIndex: 0,
   errors: 0,
+  penalty: 0,
   score: 0,
   revealedPieces: 0,
   revealedPieceIds: [],
@@ -48,27 +59,45 @@ export const selectRandomUnrevealedPiece = (
   return available[index];
 };
 
-const sameMatchingAnswer = (question: Extract<Question, { type: 'matching' }>, answer: MatchingAnswer) =>
-  question.pairs.length === answer.length &&
-  question.pairs.every((pair) => answer.some((candidate) => candidate.left === pair.left && candidate.right === pair.right));
-
-export const isAnswerCorrect = (question: Question, answer: GameAnswer): boolean => {
-  if (question.type === 'matching') {
-    return Array.isArray(answer) && sameMatchingAnswer(question, answer);
-  }
-  return typeof answer === 'string' && answer === question.correctOptionId;
-};
-
-const makeResult = (session: GameSession, config: GameConfig, isSuccess: boolean, completionBonus: number): GameResult => ({
+const makeResult = (session: GameSession, isSuccess: boolean, completionBonus: number): GameResult => ({
   boardId: session.board.id,
   score: session.score,
   revealedPieces: session.revealedPieces,
   totalPieces: getTotalPieces(session.board),
   isSuccess,
   errors: session.errors,
-  penalty: session.errors * config.penaltyPerError,
+  penalty: session.penalty,
   completionBonus,
 });
+
+function recordError(session: GameSession, penalty: number, config: GameConfig): GameSession {
+  const errors = session.errors + 1;
+  const score = Math.max(0, session.score - penalty);
+  const next = { ...session, errors, score, penalty: session.penalty + penalty };
+  if (errors < config.maxErrors) return next;
+  return { ...next, status: 'failure', result: makeResult(next, false, 0) };
+}
+
+function revealPiece(session: GameSession, pieceId: number, points: number, config: GameConfig): GameSession {
+  const revealedPieceIds = [...session.revealedPieceIds, pieceId];
+  const revealedPieces = revealedPieceIds.length;
+  const isSuccess = revealedPieces === getTotalPieces(session.board);
+  const bonus = isSuccess ? config.completionBonus : 0;
+  const next: GameSession = {
+    ...session,
+    currentQuestionIndex: session.currentQuestionIndex + (isSuccess ? 0 : 1),
+    revealedPieces,
+    revealedPieceIds,
+    score: session.score + points + bonus,
+  };
+  if (!isSuccess) return next;
+  return { ...next, status: 'success', result: makeResult(next, true, bonus) };
+}
+
+function isAvailablePiece(session: GameSession, pieceId: number): boolean {
+  return Number.isInteger(pieceId) && pieceId >= 0 && pieceId < getTotalPieces(session.board) &&
+    !session.revealedPieceIds.includes(pieceId);
+}
 
 export const reduceGameSession = (
   session: GameSession,
@@ -78,36 +107,27 @@ export const reduceGameSession = (
 ): GameSession => {
   if (event.type === 'retry') {
     return session.status === 'failure'
-      ? createGameSession(session.board, session.questions)
+      ? createGameSession(session.board, shuffleQuestions(session.questions, random))
       : session;
   }
-  if (session.status !== 'active' || session.questions.length === 0) return session;
+  if (session.status !== 'active') return session;
 
-  const question = session.questions[session.currentQuestionIndex % session.questions.length];
-  if (!isAnswerCorrect(question, event.answer)) {
-    const errors = session.errors + 1;
-    const score = Math.max(0, session.score - config.penaltyPerError);
-    const next = { ...session, errors, score };
-    if (errors < config.maxErrors) return next;
-    const result = makeResult(next, config, false, 0);
-    return { ...next, status: 'failure', result };
+  if (event.type === 'puzzle_placed') {
+    const { pieceId, fieldId } = event;
+    if (!isAvailablePiece(session, pieceId) || !isAvailablePiece(session, fieldId)) return session;
+    return pieceId === fieldId
+      ? revealPiece(session, pieceId, config.pointsPerPlacedPiece, config)
+      : recordError(session, config.penaltyPerWrongPlacement, config);
+  }
+
+  const question = session.questions[session.currentQuestionIndex];
+  if (!question || !question.options.some((option) => option.id === event.answer)) return session;
+  if (event.answer !== question.correctOptionId) {
+    return recordError(session, config.penaltyPerError, config);
   }
 
   const piece = selectRandomUnrevealedPiece(getTotalPieces(session.board), session.revealedPieceIds, random);
-  const revealedPieceIds = piece === null ? session.revealedPieceIds : [...session.revealedPieceIds, piece];
-  const revealedPieces = revealedPieceIds.length;
-  const isSuccess = revealedPieces === getTotalPieces(session.board);
-  const score = session.score + config.pointsPerCorrectAnswer + (isSuccess ? config.completionBonus : 0);
-  const next: GameSession = {
-    ...session,
-    currentQuestionIndex: (session.currentQuestionIndex + 1) % session.questions.length,
-    revealedPieces,
-    revealedPieceIds,
-    score,
-  };
-  if (!isSuccess) return next;
-  const result = makeResult(next, config, true, config.completionBonus);
-  return { ...next, status: 'success', result };
+  return piece === null ? session : revealPiece(session, piece, config.pointsPerCorrectAnswer, config);
 };
 
 export const submitAnswer = (
