@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../config/theme';
-import type { Question } from '../models/content';
-import type { GameAnswer } from '../models/game';
-import type { GameTheme } from './gameTheme';
-import type { AnswerFeedback } from './useGameSession';
+import { colors } from '../../config/theme';
+import type { Question } from '../../models/content';
+import type { GameAnswer } from '../../models/game';
+import type { GameTheme } from '../gameTheme';
+import type { AnswerFeedback } from '../useGameSession';
 
 const letters = ['A', 'B', 'C'] as const;
 

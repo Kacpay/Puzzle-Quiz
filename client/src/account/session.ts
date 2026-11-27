@@ -24,7 +24,7 @@ async function persistSession(next: AuthResponse | null) {
 
 function changeSession(next: AuthResponse | null): Promise<void> {
   const expected = state;
-  // Serialize SecureStore writes so an older login cannot replace a newer identity.
+  // Kolejkujemy zapisy w SecureStore, żeby spóźnione logowanie nie nadpisało nowszej sesji.
   const operation = sessionWrite.then(async () => {
     if (state !== expected) throw new SessionChangedError();
     await persistSession(next);
@@ -32,6 +32,7 @@ function changeSession(next: AuthResponse | null): Promise<void> {
       await persistSession(state.session);
       throw new SessionChangedError();
     }
+    // Po zapisie sesji aktualizujemy token klienta API i stan odczytywany przez nawigację.
     if (next) apiClient.setSession(next);
     else apiClient.clearSession();
     publish({ status: 'ready', session: next, isGuest: false, error: null });
@@ -79,6 +80,7 @@ export const sessionNavigation = {
     const startedAt = revision;
     try {
       const session = await accountSessionStore.get();
+      // Wynik odczytu z SecureStore obowiązuje tylko wtedy, gdy w trakcie nie zmieniła się sesja.
       if (revision === startedAt) {
         if (session) apiClient.setSession(session);
         publish({ status: 'ready', session, isGuest: false, error: null });

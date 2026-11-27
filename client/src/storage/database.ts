@@ -33,6 +33,7 @@ async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
           PRAGMA user_version = 1;
         `);
       }
+      // Ze starszych zapisów zostaje najlepszy wynik danej planszy przed założeniem unikalnego indeksu.
       if ((version?.user_version ?? 0) < 2) {
         await transaction.execAsync(`
           DELETE FROM points_entries WHERE id IN (

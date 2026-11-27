@@ -48,12 +48,7 @@ const duplicateIds = (
     }));
 };
 
-/**
- * Validates relationships and playability requirements for local content.
- *
- * This function does not mutate its inputs, making it suitable for build-time
- * checks as well as tests with hand-written content fixtures.
- */
+/** Sprawdza spójność treści i grywalność plansz bez modyfikowania danych wejściowych. */
 export const validateContent = ({
   categories: contentCategories,
   boards: contentBoards,
@@ -101,6 +96,7 @@ export const validateContent = ({
     }
 
     const questionCount = contentQuestions.filter((question) => question.boardId === board.id).length;
+    // Gracz korzystający wyłącznie z quizu potrzebuje osobnego pytania do odsłonięcia każdego pola.
     const requiredQuestionCount = rows * columns;
     if (questionCount < requiredQuestionCount) {
       diagnostics.push({

@@ -2,7 +2,7 @@ import { AppState } from 'react-native';
 import { captureSessionState } from '../account/session';
 import { synchronizeProgress } from './syncProgress';
 
-// Foreground polling also retries after connectivity returns, without relying on internet reachability probes.
+// Cykliczne próby w aktywnej aplikacji wznawiają synchronizację po powrocie połączenia.
 export function startProgressSync(): () => void {
   let active = AppState.currentState == null || AppState.currentState === 'active';
   let stopped = false;
@@ -14,7 +14,7 @@ export function startProgressSync(): () => void {
       const session = captureSessionState().session;
       if (session && active && !stopped) await synchronizeProgress(session);
     } catch {
-      // Offline, expired session or server failure: retain pending data until the next attempt.
+      // W razie błędu wpisy pozostają w kolejce do następnej próby.
     } finally { running = false; }
   };
   const subscription = AppState.addEventListener('change', state => {

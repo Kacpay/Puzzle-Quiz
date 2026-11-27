@@ -37,8 +37,7 @@ def database(tmp_path):
 
 
 def test_account_session_and_progress_http(database):
-    # Windows asyncio creates a local socket pair before its first request.
-    # Some restricted execution environments block it indefinitely.
+    # Pętla asyncio na Windows tworzy lokalną parę gniazd, co w ograniczonym środowisku może zawiesić test.
     try:
         probe = subprocess.run(
             [sys.executable, '-c', 'import socket; a,b=socket.socketpair(); a.close(); b.close()'],

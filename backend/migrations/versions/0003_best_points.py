@@ -8,7 +8,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Retain the maximum; ties keep the earliest record, then a stable id.
+    # Zachowujemy najwyższy wynik, a przy remisie najwcześniejszy zapis i potem najniższy identyfikator.
     op.execute(sa.text("""
         DELETE FROM points_entries WHERE id IN (
           SELECT id FROM (
@@ -23,4 +23,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_index("uq_points_entries_user_board", table_name="points_entries")
-    # Previously consolidated duplicate scores cannot be reconstructed.
+    # Cofnięcie migracji nie odtworzy wyników usuniętych podczas scalania duplikatów.

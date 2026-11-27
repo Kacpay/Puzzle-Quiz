@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useReducer, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 
 import { contentCatalog } from '../content/catalog';
@@ -25,7 +25,7 @@ type AttemptAction =
   | { type: 'feedback_elapsed'; feedback: Feedback };
 
 type SaveState =
-  | { status: 'idle' | 'saving' | 'saved' | 'sync-pending' }
+  | { status: 'idle' | 'saving' | 'saved' }
   | { status: 'error'; message: string };
 
 function attemptReducer(attempt: Attempt, action: AttemptAction): Attempt {
@@ -44,6 +44,8 @@ function attemptReducer(attempt: Attempt, action: AttemptAction): Attempt {
   }
   if (session.questions[session.currentQuestionIndex] !== action.question) return attempt;
 
+  // Poprawność sprawdza reduceGameSession w gameSession.ts.
+  // Ze zmiany liczby błędów tworzymy informację o odpowiedzi wyświetlaną w QuizPanel.
   const next = submitAnswer(session, action.optionId, gameConfig, () => action.randomValue);
   if (next === session) return attempt;
   return {
@@ -65,9 +67,9 @@ function initializeAttempt(boardId: string): Attempt {
   return { session: createGameSession(board, questions) };
 }
 
-// The screen mounts one hook instance per board (keyed by boardId).
 export function useGameSession(boardId: string) {
   const playerIdentity = useRef(captureSessionState()).current;
+  const isCurrentPlayer = useCallback(() => isCurrentSessionState(playerIdentity), [playerIdentity]);
   const [{ session, feedback }, dispatch] = useReducer(attemptReducer, boardId, initializeAttempt);
   const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
   const [saveAttempt, retry] = useReducer((attempt: number) => attempt + 1, 0);
@@ -93,30 +95,35 @@ export function useGameSession(boardId: string) {
     };
   }, [feedback, playerIdentity]));
 
-  useEffect(() => {
-    if (!result?.isSuccess || !isCurrentSessionState(playerIdentity)) return;
-    const identity = playerIdentity;
+  useFocusEffect(useCallback(() => {
+    if (!result?.isSuccess || !isCurrentPlayer()) return;
     let active = true;
     setSaveState({ status: 'saving' });
-    // Reuse the same operation when React repeats effect setup in Strict Mode.
+    // Ponawiane uruchomienie efektu w Strict Mode korzysta z tej samej operacji zapisu.
     if (saveOperation.current?.result !== result || saveOperation.current.attempt !== saveAttempt) {
-      saveOperation.current = { result, attempt: saveAttempt, promise: saveSuccessfulGame(result) };
+      saveOperation.current = {
+        result,
+        attempt: saveAttempt,
+        // GameScreen może przejść do wyniku po zapisie lokalnym, podczas gdy synchronizacja trwa dalej.
+        promise: saveSuccessfulGame(result, { waitForSync: false }),
+      };
     }
     void saveOperation.current.promise.then(
-      outcome => {
-        if (active && isCurrentSessionState(identity)) setSaveState({ status: outcome.syncStatus === 'pending' ? 'sync-pending' : 'saved' });
+      () => {
+        if (active && isCurrentPlayer()) setSaveState({ status: 'saved' });
       },
       error => {
-        if (active && isCurrentSessionState(identity)) setSaveState({
+        if (active && isCurrentPlayer()) setSaveState({
           status: 'error',
           message: error instanceof Error ? error.message : 'Nie udało się zapisać postępu na urządzeniu.',
         });
       },
     );
     return () => { active = false; };
-  }, [result, saveAttempt, playerIdentity]);
+  }, [result, saveAttempt, isCurrentPlayer]));
 
   const answerFeedback = feedback?.kind === 'answer' ? feedback : undefined;
+  // QuizPanel wyświetla poprzednie pytanie, dopóki widoczne jest oznaczenie odpowiedzi.
   const question = answerFeedback?.question ?? session?.questions[session.currentQuestionIndex];
 
   return {
@@ -125,7 +132,8 @@ export function useGameSession(boardId: string) {
     question,
     feedback,
     answerFeedback,
-    result: isCurrentSessionState(playerIdentity) ? result : undefined,
+    result: isCurrentPlayer() ? result : undefined,
+    isCurrentPlayer,
     totalPieces: session ? getTotalPieces(session.board) : 0,
     maxErrors: gameConfig.maxErrors,
     saveState,

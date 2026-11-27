@@ -1,10 +1,10 @@
 import { useRef } from 'react';
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 
-import { colors } from '../config/theme';
+import { colors } from '../../config/theme';
 import { PuzzlePiece } from './PuzzlePiece';
-import type { GameTheme } from './gameTheme';
-import type { PuzzlePoint } from './usePuzzleDrag';
+import type { GameTheme } from '../gameTheme';
+import type { PuzzlePoint } from '../usePuzzleDrag';
 
 type Props = {
   pieceIds: readonly number[];
@@ -31,6 +31,7 @@ export function PuzzleTray({ pieceIds, hiddenPieceId, ...pieceProps }: Props) {
   );
 }
 
+// usePuzzleDrag porównuje pozycję palca i pomiary pól w tym samym układzie współrzędnych.
 function touchPoint({ nativeEvent }: GestureResponderEvent): PuzzlePoint {
   return { x: nativeEvent.pageX, y: nativeEvent.pageY };
 }

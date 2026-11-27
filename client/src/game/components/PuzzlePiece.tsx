@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
-import type { GameTheme } from './gameTheme';
+import type { GameTheme } from '../gameTheme';
 
 export function PuzzlePiece({
   pieceId, theme, flashDuration,

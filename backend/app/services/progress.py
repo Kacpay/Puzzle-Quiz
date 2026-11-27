@@ -44,6 +44,7 @@ def add_points(
     user: User,
     db: Session,
 ) -> PointsEntry:
+    # Klient API wysyła ukończenie planszy przed punktami, bo zapis punktów wymaga istniejącego ukończenia.
     if db.scalar(select(CompletedBoard.id).where(
         CompletedBoard.user_id == user.id, CompletedBoard.board_id == payload.board_id,
     )) is None:
@@ -53,6 +54,7 @@ def add_points(
         id=uuid4(), user_id=user.id, board_id=payload.board_id, points=payload.points,
         earned_at=datetime.now(timezone.utc),
     )
+    # PostgreSQL lub SQLite rozstrzyga konflikt przy zapisie, żeby ponowienie nie obniżyło wyniku.
     db.execute(statement.on_conflict_do_update(
         index_elements=["user_id", "board_id"],
         set_={"points": statement.excluded.points, "earned_at": statement.excluded.earned_at},

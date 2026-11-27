@@ -40,7 +40,7 @@ export const localProgressStore = {
       const current = await transaction.getFirstAsync<{ points: number }>(
         'SELECT points FROM points_entries WHERE account_id = ? AND board_id = ?', accountId, boardId,
       );
-      // A better score saved during the request must remain in the queue.
+      // Wyższy wynik zapisany podczas żądania musi pozostać w kolejce.
       if (current && (confirmedPoints === undefined || current.points > confirmedPoints)) return;
       await transaction.runAsync('DELETE FROM pending_completions WHERE account_id = ? AND board_id = ?', accountId, boardId);
     });
@@ -78,6 +78,7 @@ export const localProgressStore = {
         INSERT INTO points_entries (account_id, board_id, points, earned_at) VALUES (?, ?, ?, ?)
         ON CONFLICT(account_id, board_id) DO UPDATE SET points = excluded.points, earned_at = excluded.earned_at
         WHERE excluded.points > points_entries.points`, accountId, result.boardId, result.score, now);
+      // synchronizeProgress odczytuje tę kolejkę. Zapisujemy wpis w tej samej transakcji co ukończenie i punkty.
       if (accountId !== GUEST_ACCOUNT_ID && (inserted.changes > 0 || improved.changes > 0)) {
         await transaction.runAsync(
           'INSERT OR IGNORE INTO pending_completions (account_id, board_id) VALUES (?, ?)', accountId, result.boardId,

@@ -14,6 +14,7 @@ export default function RootLayout() {
 }
 
 function SessionStack() {
+  // Uprawnienia z SessionProvider sterują dostępem do stosu wejściowego i głównego.
   const { access } = useSession();
   const pathname = usePathname();
   const router = useRouter();

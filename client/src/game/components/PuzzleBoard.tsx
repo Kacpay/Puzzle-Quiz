@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { Board } from '../models/content';
-import { gameStyles, type GameTheme } from './gameTheme';
+import type { Board } from '../../models/content';
+import { gameStyles, type GameTheme } from '../gameTheme';
 import { PuzzlePiece } from './PuzzlePiece';
 
 type Props = {
@@ -11,18 +11,22 @@ type Props = {
   revealedPieceIds: readonly number[];
   flashPieceId?: number;
   flashDuration: number;
+  highlighted?: boolean;
   registerField: (fieldId: number, view: View | null) => void;
   size: number;
   theme: GameTheme;
 };
 
-export function PuzzleBoard({ grid, pieceIds, revealedPieceIds, flashPieceId, flashDuration, registerField, size, theme }: Props) {
+export function PuzzleBoard({
+  grid, pieceIds, revealedPieceIds, flashPieceId, flashDuration, highlighted, registerField, size, theme,
+}: Props) {
   return (
     <View
       style={[
         gameStyles.glass,
         styles.board,
         { width: size, backgroundColor: theme.glass, borderColor: theme.border },
+        highlighted && { borderColor: theme.accent, borderWidth: 3 },
       ]}
     >
       <View pointerEvents="none" style={[gameStyles.reflection, { backgroundColor: theme.highlight }]} />

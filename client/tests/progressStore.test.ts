@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameResult } from '../src/models/game';
 
-// Exercise real SQLite SQL and rollback. Only the Expo native bridge is replaced.
+// Zapytania i wycofanie transakcji wykonuje SQLite. Test zastępuje jedynie natywny most Expo.
 const bridge = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock('expo-sqlite', () => ({ openDatabaseAsync: bridge.open }));
 const sessionBridge = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), clear: vi.fn(), sync: vi.fn(), api: { clearSession: vi.fn(), setSession: vi.fn(), getProgress: vi.fn(), syncProgress: vi.fn() } }));

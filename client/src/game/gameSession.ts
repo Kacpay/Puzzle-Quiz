@@ -8,9 +8,9 @@ export type GameSession = {
   errors: number;
   penalty: number;
   score: number;
-  /** Number of pieces currently visible (kept for screen-facing consumers). */
+  /** Licznik dla widoku, aktualizowany razem z listą odsłoniętych pól. */
   revealedPieces: number;
-  /** Grid positions already selected, used to prevent duplicate reveals. */
+  /** Identyfikatory pól używane do blokowania ponownego odsłonięcia. */
   revealedPieceIds: readonly number[];
   status: GameStatus;
   result?: GameResult;
@@ -43,10 +43,7 @@ export const createGameSession = (board: Board, boardQuestions: readonly Questio
   status: 'active',
 });
 
-/**
- * Chooses an unrevealed grid position. Supplying a random source makes this
- * deterministic in tests and keeps randomness outside the state transition.
- */
+/** Przekazane źródło losowości umożliwia powtarzalny wybór pola w testach. */
 export const selectRandomUnrevealedPiece = (
   totalPieces: number,
   revealedPieces: readonly number[],
@@ -78,6 +75,8 @@ function recordError(session: GameSession, penalty: number, config: GameConfig):
   return { ...next, status: 'failure', result: makeResult(next, false, 0) };
 }
 
+// Odsłonięcie pola przez quiz lub ułożenie puzzla przesuwa grę do następnego pytania.
+// Odsłonięcie ostatniego pola kończy rozgrywkę i dolicza premię.
 function revealPiece(session: GameSession, pieceId: number, points: number, config: GameConfig): GameSession {
   const revealedPieceIds = [...session.revealedPieceIds, pieceId];
   const revealedPieces = revealedPieceIds.length;
@@ -114,6 +113,7 @@ export const reduceGameSession = (
 
   if (event.type === 'puzzle_placed') {
     const { pieceId, fieldId } = event;
+    // Zajęte pole lub odsłonięty puzzel pomijamy bez naliczania błędu.
     if (!isAvailablePiece(session, pieceId) || !isAvailablePiece(session, fieldId)) return session;
     return pieceId === fieldId
       ? revealPiece(session, pieceId, config.pointsPerPlacedPiece, config)

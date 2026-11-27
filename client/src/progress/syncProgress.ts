@@ -16,7 +16,7 @@ async function sync(session: AuthResponse, identity: ReturnType<typeof captureSe
     }, session);
   }
   assertCurrentSessionState(identity);
-  // Confirm both completion and the best score, including an earlier upload whose response was lost.
+  // Odczyt z API potwierdza ukończenie i wynik także wtedy, gdy odpowiedź wcześniejszego zapisu zaginęła.
   const remote = await apiClient.getProgress(session);
   assertCurrentSessionState(identity);
   await localProgressStore.replace(remote, accountId);
@@ -48,6 +48,7 @@ export function synchronizeProgress(session: AuthResponse): Promise<LocalProgres
       throw new Error('Synchronization requires the current account session.');
     }
   } catch (error) { return Promise.reject(error); }
+  // Odświeżenie profilu, zapis wyniku i automatyczna synchronizacja mogą współdzielić operację tej samej sesji.
   const existing = inFlight.get(identity);
   if (existing) return existing;
   const operation = sync(session, identity).finally(() => { inFlight.delete(identity); });

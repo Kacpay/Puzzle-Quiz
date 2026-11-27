@@ -17,6 +17,7 @@ def current_user(
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
     try:
+        # Serwis accounts zamienia token z nagłówka na User przekazywanego do trasy.
         return user_for_token(token, db)
     except InvalidSessionError as error:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error)) from error

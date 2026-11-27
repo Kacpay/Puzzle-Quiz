@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../config/theme';
-import { gameStyles, type GameTheme } from './gameTheme';
+import { colors } from '../../config/theme';
+import { gameStyles, type GameTheme } from '../gameTheme';
 
 const views = ['Quiz', 'Puzzle'] as const;
 
@@ -40,7 +40,7 @@ export function ActivityPanel({ theme, quiz, puzzles, notice, interactionLocked 
         if (numberActiveTouches > 1) rejected = true;
       },
       onPanResponderRelease: (_, { dx, dy }) => {
-        // PanResponder resets its displacement when the panel takes ownership.
+        // PanResponder zeruje przesunięcie przy przejęciu gestu, więc doliczamy ruch sprzed przejęcia.
         const horizontal = capturedX + dx;
         const vertical = capturedY + dy;
         if (!rejected && Math.abs(horizontal) >= 45 && Math.abs(horizontal) >= Math.abs(vertical) * 1.4) {

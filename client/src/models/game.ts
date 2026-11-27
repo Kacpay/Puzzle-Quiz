@@ -9,7 +9,6 @@ export type GameConfig = {
 
 export type GameStatus = 'active' | 'success' | 'failure';
 
-/** Identifier of the selected option. */
 export type GameAnswer = string;
 
 export type GameEvent =

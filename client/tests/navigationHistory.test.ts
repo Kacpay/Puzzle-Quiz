@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CommonActions, StackActions, StackRouter } from 'expo-router/build/react-navigation/routers/index';
 
-// Exercise the real stack reducer shipped with the installed Expo Router.
-// Native buttons, gestures and deep-link dispatch still require device verification.
+// Test używa rzeczywistego reducera stosu Expo Router. Natywne przyciski, gesty i obsługa linków wymagają urządzenia.
 const entry = ['index', 'auth'];
 const main = ['categories', 'boards', 'game/[boardId]', 'result', 'profile'];
 const options = (routeNames: string[]) => ({

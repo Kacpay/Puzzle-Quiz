@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../config/theme';
-import type { GameTheme } from './gameTheme';
+import { colors } from '../../config/theme';
+import type { GameTheme } from '../gameTheme';
 
 type Props = {
   title: string;

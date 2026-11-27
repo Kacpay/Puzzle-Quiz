@@ -1,6 +1,6 @@
 import { ScrollView, Text, View } from 'react-native';
 
-import { colors, commonStyles } from '../config/theme';
+import { colors, commonStyles } from '../../config/theme';
 
 export function SettingsScreen() {
   return (

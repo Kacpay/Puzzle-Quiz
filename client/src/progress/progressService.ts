@@ -9,23 +9,33 @@ export type GameSaveOutcome = {
   syncStatus: 'local' | 'synced' | 'pending';
 };
 
-export async function saveSuccessfulGame(result: GameResult): Promise<GameSaveOutcome> {
+export async function saveSuccessfulGame(
+  result: GameResult,
+  { waitForSync = true }: { waitForSync?: boolean } = {},
+): Promise<GameSaveOutcome> {
   const identity = captureSessionState();
   const storedSession = identity.session;
   const accountId = storedSession?.userId ?? GUEST_ACCOUNT_ID;
+  // progressStore zapisuje wynik i dodaje zmiany konta do kolejki odczytywanej przez synchronizeProgress.
   const progress = await localProgressStore.recordSuccessfulGame(result, accountId);
   assertCurrentSessionState(identity);
   if (!storedSession) return { progress, syncStatus: 'local' };
 
   try {
-    const synchronized = await synchronizeProgress(storedSession);
+    const synchronization = synchronizeProgress(storedSession);
+    if (!waitForSync) {
+      void synchronization.catch(() => undefined);
+      return { progress, syncStatus: 'pending' };
+    }
+
+    const synchronized = await synchronization;
     assertCurrentSessionState(identity);
     const pending = await localProgressStore.getPending(accountId);
     assertCurrentSessionState(identity);
     return { progress: synchronized, syncStatus: pending.length ? 'pending' : 'synced' };
   } catch {
     assertCurrentSessionState(identity);
-    // The local transaction has succeeded; automatic retries retain the account-scoped queue.
+    // Błąd synchronizacji nie cofa zapisu lokalnego. autoSync ponowi wysyłkę wpisów z kolejki konta.
     return { progress, syncStatus: 'pending' };
   }
 }

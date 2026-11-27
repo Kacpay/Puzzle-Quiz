@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { expect, it, vi } from 'vitest';
 import type { GameResult } from '../src/models/game';
 
-// Only native bridges are replaced. SQL, session, API and sync logic stay real.
+// Test zastępuje natywne mosty i wykonuje rzeczywiste operacje SQL, sesji, API oraz synchronizacji.
 const bridges = vi.hoisted(() => ({ open: vi.fn(), secure: new Map<string, string>() }));
 vi.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 vi.mock('expo-sqlite', () => ({ openDatabaseAsync: bridges.open }));
@@ -68,7 +68,7 @@ it.skipIf(process.env.POSTGRES_INTEGRATION !== '1')(
       await accountSessionStore.set(account);
       await store.recordSuccessfulGame(result, account.userId);
 
-      // Outage retains local SQL data and its pending upload.
+      // Po awarii dane i wpis do wysłania zostają w SQLite.
       vi.stubGlobal('fetch', async () => { throw new Error('Simulated offline'); });
       await expect(sync(account)).rejects.toThrow();
       expect(await store.getPending(account.userId)).toEqual([{ boardId: result.boardId, points: 500 }]);
@@ -79,7 +79,7 @@ it.skipIf(process.env.POSTGRES_INTEGRATION !== '1')(
       await sync(account);
       expect(await store.getPending(account.userId)).toEqual([]);
 
-      // Lose a response after the server really committed an improved score.
+      // Odpowiedź ginie po zatwierdzeniu na serwerze wyższego wyniku.
       await store.recordSuccessfulGame({ ...result, score: 700 }, account.userId);
       let responseLost = false;
       vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -98,7 +98,7 @@ it.skipIf(process.env.POSTGRES_INTEGRATION !== '1')(
       await sync(account);
       expect(await store.getPending(account.userId)).toEqual([]);
 
-      // Real repeated/lower HTTP uploads cannot reduce or duplicate the maximum.
+      // Ponowne żądanie lub niższy wynik nie obniża ani nie dubluje rekordu.
       for (const points of [700, 600, 700]) {
         await apiClient.syncProgress({ completed_boards: [{ board_id: result.boardId }],
           points: [{ board_id: result.boardId, points }] }, account);
@@ -108,7 +108,7 @@ it.skipIf(process.env.POSTGRES_INTEGRATION !== '1')(
       expect(remote.pointsEntries.map(entry => entry.points)).toEqual([700]);
       expect((await apiClient.getProfile(account)).total_points).toBe(700);
 
-      // A fresh local copy restores progress from the backend.
+      // Pusta baza lokalna odtwarza postęp z backendu.
       sql.exec('DELETE FROM pending_completions; DELETE FROM points_entries; DELETE FROM completed_boards;');
       await sync(account);
       expect((await store.get(account.userId)).pointsEntries.map(entry => entry.points)).toEqual([700]);
@@ -119,7 +119,7 @@ it.skipIf(process.env.POSTGRES_INTEGRATION !== '1')(
       expect(await store.get(other.userId)).toEqual({ completedBoards: [], pointsEntries: [] });
       expect((await store.get(account.userId)).pointsEntries.map(entry => entry.points)).toEqual([700]);
 
-      // Independent SQL inspection proves HTTP reached the configured PostgreSQL.
+      // Bezpośredni odczyt SQL potwierdza, że żądania HTTP zapisały dane w skonfigurowanym PostgreSQL.
       expect(postgres('inspect', emails)).toEqual([
         { boards: [result.boardId], scores: [700] }, { boards: [], scores: [] },
       ]);
@@ -127,7 +127,7 @@ it.skipIf(process.env.POSTGRES_INTEGRATION !== '1')(
       vi.unstubAllGlobals();
       apiClient.clearSession();
       sql.close();
-      // Exact random emails scope cleanup to this run, including failed registration responses.
+      // Sprzątanie według adresów e-mail obejmuje też konta założone mimo utraty odpowiedzi rejestracji.
       postgres('cleanup', emails);
     }
   }, 120000,

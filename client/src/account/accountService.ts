@@ -14,8 +14,8 @@ export async function authenticate(
     : await apiClient.login(credentials);
   assertCurrentSessionState(identity);
   await accountSessionStore.set(session);
-  // Successful authentication must not be reported as failed when only synchronization fails.
-  try { await synchronizeProgress(session); } catch { /* Pending progress remains local. */ }
+  // Po zapisaniu sesji błąd synchronizeProgress zostawia wpisy w kolejce lokalnej i nie przerywa logowania.
+  try { await synchronizeProgress(session); } catch { /* Kolejka pozostaje dostępna do ponowienia. */ }
   return session;
 }
 

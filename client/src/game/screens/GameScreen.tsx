@@ -1,27 +1,28 @@
-import { useEffect, useRef } from 'react';
-import { Alert, Animated, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Animated, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useSession } from '../account/SessionProvider';
-import { colors, commonStyles } from '../config/theme';
-import { answerFeedbackMs, puzzlePlacementFeedbackMs } from '../config/gameConfig';
-import { PrimaryButton } from '../components/PrimaryButton';
-import { ActivityPanel } from './ActivityPanel';
-import { GameHeader } from './GameHeader';
-import { PuzzleBoard } from './PuzzleBoard';
-import { PuzzlePiece } from './PuzzlePiece';
-import { PuzzleTray } from './PuzzleTray';
-import { QuizPanel } from './QuizPanel';
-import { getGameTheme } from './gameTheme';
-import { useGameSession } from './useGameSession';
-import { usePuzzleDrag } from './usePuzzleDrag';
+import { useSession } from '../../account/SessionProvider';
+import { colors, commonStyles } from '../../config/theme';
+import { answerFeedbackMs, puzzlePlacementFeedbackMs, successPresentationMs } from '../../config/gameConfig';
+import { PrimaryButton } from '../../components/PrimaryButton';
+import { ActivityPanel } from '../components/ActivityPanel';
+import { GameHeader } from '../components/GameHeader';
+import { PuzzleBoard } from '../components/PuzzleBoard';
+import { PuzzlePiece } from '../components/PuzzlePiece';
+import { PuzzleTray } from '../components/PuzzleTray';
+import { QuizPanel } from '../components/QuizPanel';
+import { getGameTheme } from '../gameTheme';
+import { useGameSession } from '../useGameSession';
+import { usePuzzleDrag } from '../usePuzzleDrag';
 
 const screenPadding = 16;
 
 export function GameScreen() {
   const { boardId } = useLocalSearchParams<{ boardId: string }>();
   const { session, isGuest } = useSession();
+  // Zmiana planszy lub tożsamości gracza tworzy nowy widok i resetuje stan rozgrywki.
   return <GameView key={JSON.stringify([boardId, session?.userId, isGuest])} boardId={boardId} />;
 }
 
@@ -31,11 +32,13 @@ function GameView({ boardId }: { boardId: string }) {
   const insets = useSafeAreaInsets();
   const {
     board, session, question, feedback, answerFeedback, result, totalPieces, maxErrors,
-    saveState, answer, placePiece, retrySave,
+    saveState, answer, placePiece, retrySave, isCurrentPlayer,
   } = useGameSession(boardId);
   const drag = usePuzzleDrag(placePiece);
   const dragging = drag.pieceId !== undefined;
   const navigated = useRef(false);
+  const [presentationComplete, setPresentationComplete] = useState(false);
+  const success = result?.isSuccess === true;
   const theme = getGameTheme(board?.categoryId);
   const boardSize = Math.min(
     width - insets.left - insets.right - 2 * screenPadding,
@@ -43,23 +46,29 @@ function GameView({ boardId }: { boardId: string }) {
     360,
   );
 
-  useEffect(() => {
-    if (!result || feedback || dragging || navigated.current) return;
-    if (result.isSuccess && saveState.status !== 'saved' && saveState.status !== 'sync-pending') return;
+  useFocusEffect(useCallback(() => {
+    if (!success || presentationComplete || !isCurrentPlayer()) return;
+    const timer = setTimeout(() => {
+      if (!navigated.current && isCurrentPlayer()) setPresentationComplete(true);
+    }, successPresentationMs);
+    return () => clearTimeout(timer);
+  }, [success, presentationComplete, isCurrentPlayer]));
+
+  // Po wygranej czekamy na prezentację planszy i zapis lokalny, a po przegranej na zniknięcie informacji o błędzie.
+  useFocusEffect(useCallback(() => {
+    if (!result || dragging || navigated.current || !isCurrentPlayer()) return;
+    if (result.isSuccess && (!presentationComplete || saveState.status !== 'saved')) return;
+    if (!result.isSuccess && feedback) return;
     navigated.current = true;
-    if (saveState.status === 'sync-pending') {
-      Alert.alert(
-        'Postęp zapisany lokalnie',
-        'Nie udało się zsynchronizować wyniku z serwerem. Spróbujemy ponownie przy następnym otwarciu profilu.',
-      );
-    }
     router.replace({
       pathname: '/result',
       params: { boardId: result.boardId, success: String(result.isSuccess), score: String(result.score) },
     });
-  }, [dragging, feedback, result, saveState.status, router]);
+  }, [dragging, feedback, result, presentationComplete, saveState.status, router, isCurrentPlayer]));
 
   function goBack() {
+    if (navigated.current) return;
+    navigated.current = true;
     drag.cancel();
     if (router.canGoBack()) router.back();
     else if (board) router.replace({ pathname: '/boards', params: { categoryId: board.categoryId } });
@@ -80,23 +89,27 @@ function GameView({ boardId }: { boardId: string }) {
         />
         {board && session && question ? (
           <>
-            <PuzzleBoard
-              grid={board.grid}
-              pieceIds={pieceIds}
-              revealedPieceIds={session.revealedPieceIds}
-              flashPieceId={feedback?.revealedPieceId}
-              flashDuration={feedback?.kind === 'placement' ? puzzlePlacementFeedbackMs : answerFeedbackMs}
-              registerField={drag.registerField}
-              size={boardSize}
-              theme={theme}
-            />
-            {session.status === 'active' || feedback || dragging ? (
+            <View style={success && styles.centeredBoard}>
+              <PuzzleBoard
+                grid={board.grid}
+                pieceIds={pieceIds}
+                revealedPieceIds={session.revealedPieceIds}
+                flashPieceId={feedback?.revealedPieceId}
+                flashDuration={feedback?.kind === 'placement' ? puzzlePlacementFeedbackMs : answerFeedbackMs}
+                highlighted={success && !presentationComplete}
+                registerField={drag.registerField}
+                size={boardSize}
+                theme={theme}
+              />
+            </View>
+            {!success && (session.status === 'active' || feedback || dragging) && (
               <ActivityPanel
                 theme={theme}
                 interactionLocked={dragging}
                 quiz={
                   <QuizPanel
                     question={question}
+                    // Identyfikator opcji trafia do answer z useGameSession, gdy gracz nie przeciąga puzzla.
                     onAnswer={(option) => { if (!drag.isActive()) answer(option); }}
                     theme={theme}
                     feedback={answerFeedback}
@@ -116,21 +129,16 @@ function GameView({ boardId }: { boardId: string }) {
                   />
                 }
               />
-            ) : (
-              <ActivityPanel
-                theme={theme}
-                notice={saveState.status === 'error' ? (
-                  <View style={styles.saveError}>
-                    <Text style={styles.errorTitle}>Nie udało się zapisać postępu na urządzeniu.</Text>
-                    <Text style={styles.hint}>{saveState.message}</Text>
-                    <PrimaryButton label="Ponów zapis" onPress={retrySave} />
-                  </View>
-                ) : (
-                  <Text style={styles.hint}>
-                    {session.status === 'success' ? 'Zapisywanie postępu…' : 'Przechodzenie do wyniku…'}
-                  </Text>
-                )}
-              />
+            )}
+            {success && presentationComplete && saveState.status === 'error' && (
+              <View style={styles.saveError}>
+                <Text style={styles.errorTitle}>Nie udało się zapisać postępu na urządzeniu.</Text>
+                <Text style={styles.hint}>{saveState.message}</Text>
+                <PrimaryButton label="Ponów zapis" onPress={retrySave} />
+              </View>
+            )}
+            {success && presentationComplete && saveState.status === 'saving' && (
+              <Text style={styles.hint}>Zapisywanie postępu…</Text>
             )}
           </>
         ) : (
@@ -156,6 +164,7 @@ function GameView({ boardId }: { boardId: string }) {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   screen: { flex: 1, padding: screenPadding, gap: 12 },
+  centeredBoard: { flex: 1, justifyContent: 'center' },
   dragOverlay: { position: 'absolute', left: 0, top: 0, zIndex: 1, elevation: 6 },
   saveError: { gap: 6 },
   errorTitle: { color: colors.danger },

@@ -123,6 +123,7 @@ export function usePuzzleDrag(onDrop: (pieceId: number, fieldId: number) => bool
     const target = targets.find(({ rect }) => rect &&
       point.x >= rect.x && point.x < rect.x + rect.width &&
       point.y >= rect.y && point.y < rect.y + rect.height);
+    // GameScreen przekazuje tu placePiece z useGameSession. Hook zwraca true po odsłonięciu pola.
     if (target && onDrop(drag.pieceId, target.fieldId)) {
       cancel();
       return;

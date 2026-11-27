@@ -4,13 +4,7 @@ import type {
   PointsEntry,
 } from '../../models/progress';
 
-/**
- * Wire representation returned by GET /api/v1/progress.
- *
- * The API uses snake_case and includes database ids. Database ids are
- * intentionally not copied into the device model: boardId is the stable
- * client-side identity used for reconciliation.
- */
+/** Dane z GET /api/v1/progress. Przy scalaniu postępu klient identyfikuje planszę przez boardId. */
 export type BackendCompletedBoard = {
   id: string;
   board_id: string;
@@ -29,13 +23,7 @@ export type BackendProgressResponse = {
   points: BackendPointsEntry[];
 };
 
-/**
- * Payloads accepted by the two current write endpoints.
- *
- * The current backend does not expose a bulk-sync route. This envelope is
- * therefore a typed contract for the sync orchestrator, which calls
- * POST /completed-boards and POST /points for each item.
- */
+/** Klient API rozdziela te dane na żądania POST /completed-boards i POST /points. */
 export type BackendProgressSyncPayload = {
   completed_boards: Array<{ board_id: string }>;
   points: Array<{ board_id: string; points: number }>;
@@ -45,13 +33,9 @@ export function toBackendProgressPayload(
   progress: LocalProgress,
 ): BackendProgressSyncPayload {
   return {
-    // A completed board is a set item. Keep the first item if malformed
-    // storage contains duplicates; the backend endpoint is idempotent by
-    // (user_id, board_id).
     completed_boards: uniqueCompletedBoards(progress.completedBoards).map(
       ({ boardId }) => ({ board_id: boardId }),
     ),
-    // A score is unique per board; keep the best value.
     points: bestPoints(progress.pointsEntries).map(({ boardId, points }) => ({
       board_id: boardId,
       points,

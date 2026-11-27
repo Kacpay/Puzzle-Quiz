@@ -1,1 +1,1 @@
-export { SettingsScreen as default } from '../settings/SettingsScreen';
+export { SettingsScreen as default } from '../settings/screens/SettingsScreen';

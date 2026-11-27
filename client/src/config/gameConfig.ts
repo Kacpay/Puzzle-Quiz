@@ -11,3 +11,4 @@ export const gameConfig: GameConfig = {
 
 export const answerFeedbackMs = 800;
 export const puzzlePlacementFeedbackMs = 320;
+export const successPresentationMs = 4000;

@@ -90,7 +90,7 @@ const request = async <T>(path: string, init: RequestInit = {}, requestSession =
         const body = (await response.json()) as { detail?: string };
         if (body.detail) message = body.detail;
       } catch {
-        // Keep the status-based message if the error body cannot be read.
+        // Gdy nie można odczytać treści błędu, zostaje komunikat z kodem HTTP.
       }
       assertSession(requestSession, generation, authenticated);
       throw new ApiError(message, response.status);
@@ -133,6 +133,7 @@ export const apiClient: ApiClient = {
     const generation = sessionGeneration;
     const capturedSession = requestSession ?? session;
     assertSession(capturedSession, generation, true);
+    // Backend przyjmuje punkty dopiero po zapisaniu ukończenia planszy.
     for (const item of payload.completed_boards) {
       await request('/progress/completed-boards', {
         method: 'POST',

@@ -13,5 +13,5 @@ app.include_router(progress_router, prefix="/api/v1/progress", tags=["progress"]
 
 @app.on_event("startup")
 def startup() -> None:
-    # Convenient for a local scaffold. Deployments should run Alembic instead.
+    # Lokalny start tworzy brakujące tabele. Przy wdrożeniu do zmian schematu służą migracje Alembic.
     create_tables()

@@ -1,1 +1,1 @@
-export { GameScreen as default } from '../../game/GameScreen';
+export { GameScreen as default } from '../../game/screens/GameScreen';
