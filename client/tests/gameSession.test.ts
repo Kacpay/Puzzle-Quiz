@@ -78,7 +78,7 @@ describe('GameSession', () => {
     expect(retried.status).toBe('active');
   });
 
-  it('ends the game at the error limit and records the penalty', () => {
+  it('ends the game at the error limit without a points penalty', () => {
     let state = newSession();
     for (let attempt = 0; attempt < gameConfig.maxErrors; attempt += 1) {
       state = submitAnswer(state, 'wrong', gameConfig);
@@ -89,20 +89,19 @@ describe('GameSession', () => {
     expect(state.result).toMatchObject({
       isSuccess: false,
       errors: 3,
-      penalty: 75,
+      penalty: 0,
       completionBonus: 0,
       revealedPieces: 0,
     });
   });
 
-  it('subtracts an error penalty without allowing the score below zero', () => {
-    const state = submitAnswer(newSession(), 'wrong', gameConfig);
-    const recovered = submitAnswer(state, 'correct-1', gameConfig, () => 0);
+  it('keeps earned points and consumes one attempt after a wrong quiz answer', () => {
+    const first = submitAnswer(newSession(), 'correct-1', gameConfig, () => 0);
+    const state = submitAnswer(first, 'wrong', gameConfig);
 
-    expect(state.score).toBe(0);
-    expect(recovered.score).toBe(100);
-    expect(recovered.errors).toBe(1);
-    expect(recovered.revealedPieces).toBe(1);
+    expect(state.score).toBe(100);
+    expect(state.errors).toBe(1);
+    expect(state.revealedPieces).toBe(1);
   });
 
   it('reveals an unrevealed piece using the supplied random source', () => {

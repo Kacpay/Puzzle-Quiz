@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '../../config/theme';
 import { gameStyles, type GameTheme } from '../gameTheme';
@@ -12,11 +12,42 @@ type Props = { theme: GameTheme; interactionLocked?: boolean } & (
 );
 
 export function ActivityPanel({ theme, quiz, puzzles, notice, interactionLocked }: Props) {
-  const [view, setView] = useState<(typeof views)[number]>('Quiz');
+  const [selected, setSelected] = useState(0);
+  const selectedPage = useRef(0);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const measuredWidth = useRef(0);
+  const [position] = useState(() => new Animated.Value(0));
+  const settling = useRef<Animated.CompositeAnimation | null>(null);
+  const swiping = useRef(false);
+
+  const settleOn = useCallback((page: number) => {
+    selectedPage.current = page;
+    setSelected(page);
+    const animation = Animated.timing(position, {
+      toValue: page,
+      duration: 200,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+      isInteraction: false,
+    });
+    settling.current = animation;
+    animation.start(() => {
+      if (settling.current === animation) settling.current = null;
+    });
+  }, [position]);
+
+  useEffect(() => () => position.stopAnimation(), [position]);
+
   const [swipe] = useState(() => {
     let rejected = false;
     let capturedX = 0;
     let capturedY = 0;
+
+    function followFinger(dx: number) {
+      if (rejected) return;
+      const page = selectedPage.current - (capturedX + dx) / measuredWidth.current;
+      position.setValue(Math.max(0, Math.min(1, page)));
+    }
 
     return PanResponder.create({
       onStartShouldSetPanResponderCapture: (_, { numberActiveTouches }) => {
@@ -24,7 +55,7 @@ export function ActivityPanel({ theme, quiz, puzzles, notice, interactionLocked 
         return false;
       },
       onMoveShouldSetPanResponderCapture: (_, { dx, dy, numberActiveTouches }) => {
-        if (rejected || numberActiveTouches !== 1) return false;
+        if (rejected || numberActiveTouches !== 1 || !measuredWidth.current || settling.current) return false;
         const horizontal = Math.abs(dx);
         const vertical = Math.abs(dy);
         if (Math.max(horizontal, vertical) < 10) return false;
@@ -36,39 +67,49 @@ export function ActivityPanel({ theme, quiz, puzzles, notice, interactionLocked 
         capturedY = dy;
         return true;
       },
+      onPanResponderGrant: () => {
+        swiping.current = true;
+        // PanResponder zeruje przesunięcie przy przejęciu gestu, więc zachowujemy wcześniejszy ruch palca.
+        followFinger(0);
+      },
       onPanResponderStart: (_, { numberActiveTouches }) => {
         if (numberActiveTouches > 1) rejected = true;
       },
+      onPanResponderMove: (_, { dx }) => followFinger(dx),
       onPanResponderRelease: (_, { dx, dy }) => {
-        // PanResponder zeruje przesunięcie przy przejęciu gestu, więc doliczamy ruch sprzed przejęcia.
+        swiping.current = false;
         const horizontal = capturedX + dx;
         const vertical = capturedY + dy;
-        if (!rejected && Math.abs(horizontal) >= 45 && Math.abs(horizontal) >= Math.abs(vertical) * 1.4) {
-          setView(horizontal < 0 ? 'Puzzle' : 'Quiz');
-        }
+        const shouldSwitch = !rejected && Math.abs(horizontal) >= 45 && Math.abs(horizontal) >= Math.abs(vertical) * 1.4;
+        settleOn(shouldSwitch ? Number(horizontal < 0) : selectedPage.current);
+      },
+      onPanResponderTerminate: () => {
+        swiping.current = false;
+        settleOn(selectedPage.current);
       },
     });
   });
+
+  const translateX = position.interpolate({ inputRange: [0, 1], outputRange: [0, -viewportWidth] });
 
   return (
     <View style={styles.activity}>
       {notice === undefined && (
         <View accessibilityRole="tablist" style={styles.switcher}>
-          {views.map((name) => {
-            const selected = view === name;
+          {views.map((name, index) => {
+            const isSelected = selected === index;
             return (
               <Pressable
                 key={name}
                 accessibilityRole="tab"
-                accessibilityState={{ selected, disabled: interactionLocked }}
+                accessibilityState={{ selected: isSelected, disabled: interactionLocked }}
                 disabled={interactionLocked}
-                onPress={() => setView(name)}
-                style={[
-                  styles.tab,
-                  { backgroundColor: theme.glass, borderColor: selected ? theme.accent : theme.border },
-                ]}
+                onPress={() => { if (!swiping.current && selectedPage.current !== index) settleOn(index); }}
+                style={styles.tabTouchArea}
               >
-                <Text style={[styles.label, { color: selected ? theme.accent : colors.muted }]}>{name}</Text>
+                <View style={[styles.tab, { backgroundColor: theme.control, borderColor: isSelected ? theme.accent : theme.border }]}>
+                  <Text style={[styles.label, { color: isSelected ? theme.accent : colors.muted }]}>{name}</Text>
+                </View>
               </Pressable>
             );
           })}
@@ -78,25 +119,51 @@ export function ActivityPanel({ theme, quiz, puzzles, notice, interactionLocked 
         {...(notice === undefined && !interactionLocked ? swipe.panHandlers : undefined)}
         style={[gameStyles.glass, styles.activity, { backgroundColor: theme.glass, borderColor: theme.border }]}
       >
-        <View pointerEvents="none" style={[gameStyles.reflection, { backgroundColor: theme.highlight }]} />
-        <ScrollView
-          key={notice === undefined ? view : 'notice'}
-          directionalLockEnabled
-          scrollEnabled={!interactionLocked}
-          style={styles.activity}
-          contentContainerStyle={styles.content}
-        >
-          {notice ?? (view === 'Quiz' ? quiz : puzzles)}
-        </ScrollView>
+        {notice === undefined ? (
+          <View
+            onLayout={({ nativeEvent: { layout } }) => {
+              measuredWidth.current = layout.width;
+              setViewportWidth(layout.width);
+            }}
+            style={styles.activity}
+          >
+            <Animated.View style={[styles.track, { transform: [{ translateX }] }]}>
+              {[quiz, puzzles].map((content, index) => (
+                <View
+                  key={views[index]}
+                  pointerEvents={index === selected ? 'auto' : 'none'}
+                  accessibilityElementsHidden={index !== selected}
+                  importantForAccessibility={index === selected ? 'auto' : 'no-hide-descendants'}
+                  style={styles.activity}
+                >
+                  <ScrollView
+                    directionalLockEnabled
+                    scrollEnabled={!interactionLocked && index === selected}
+                    style={styles.activity}
+                    contentContainerStyle={styles.content}
+                  >
+                    {content}
+                  </ScrollView>
+                </View>
+              ))}
+            </Animated.View>
+          </View>
+        ) : (
+          <ScrollView style={styles.activity} contentContainerStyle={styles.content}>
+            {notice}
+          </ScrollView>
+        )}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  activity: { flex: 1 },
-  switcher: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11 },
+  activity: { flex: 1, minHeight: 0 },
+  switcher: { flexDirection: 'row', gap: 8, marginBottom: 4 },
+  tabTouchArea: { flex: 1, minHeight: 44, justifyContent: 'center' },
+  tab: { minHeight: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11 },
   label: { fontSize: 15, fontWeight: '700' },
+  track: { position: 'absolute', top: 0, bottom: 0, left: 0, width: '200%', flexDirection: 'row' },
   content: { padding: 14 },
 });

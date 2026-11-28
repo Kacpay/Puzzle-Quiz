@@ -22,8 +22,8 @@ export const getTotalPieces = (board: Board) => board.grid.rows * board.grid.col
 
 export type RandomSource = () => number;
 
-export function shuffleQuestions(questions: readonly Question[], random: RandomSource): Question[] {
-  const shuffled = [...questions];
+export function shuffleItems<T>(items: readonly T[], random: RandomSource): T[] {
+  const shuffled = [...items];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const otherIndex = Math.floor(random() * (index + 1));
     [shuffled[index], shuffled[otherIndex]] = [shuffled[otherIndex], shuffled[index]];
@@ -106,7 +106,7 @@ export const reduceGameSession = (
 ): GameSession => {
   if (event.type === 'retry') {
     return session.status === 'failure'
-      ? createGameSession(session.board, shuffleQuestions(session.questions, random))
+      ? createGameSession(session.board, shuffleItems(session.questions, random))
       : session;
   }
   if (session.status !== 'active') return session;

@@ -26,10 +26,8 @@ export function PuzzleBoard({
         gameStyles.glass,
         styles.board,
         { width: size, backgroundColor: theme.glass, borderColor: theme.border },
-        highlighted && { borderColor: theme.accent, borderWidth: 3 },
       ]}
     >
-      <View pointerEvents="none" style={[gameStyles.reflection, { backgroundColor: theme.highlight }]} />
       {Array.from({ length: grid.rows }, (_, row) => (
         <View key={row} style={styles.row}>
           {pieceIds.slice(row * grid.columns, (row + 1) * grid.columns).map((pieceId) => (
@@ -44,6 +42,9 @@ export function PuzzleBoard({
           ))}
         </View>
       ))}
+      {highlighted && (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.highlightedFrame, { borderColor: theme.accent }]} />
+      )}
     </View>
   );
 }
@@ -64,7 +65,7 @@ function PuzzleField({ pieceId, revealed, registerField, flashDuration, theme }:
         <View
           accessible
           accessibilityLabel={`Zakryte pole ${pieceId + 1}`}
-          style={[styles.covered, { backgroundColor: theme.covered, borderColor: theme.highlight }]}
+          style={[styles.covered, { backgroundColor: theme.emptyField, borderColor: theme.highlight }]}
         />
       )}
     </View>
@@ -73,6 +74,7 @@ function PuzzleField({ pieceId, revealed, registerField, flashDuration, theme }:
 
 const styles = StyleSheet.create({
   board: { aspectRatio: 1, alignSelf: 'center', padding: 9, gap: 6 },
+  highlightedFrame: { borderRadius: 17, borderWidth: 2 },
   row: { flex: 1, flexDirection: 'row', gap: 6 },
   field: { flex: 1 },
   covered: { flex: 1, borderRadius: 10, borderWidth: 1 },

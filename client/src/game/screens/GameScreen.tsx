@@ -1,11 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, BackHandler, Easing, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '../../account/SessionProvider';
 import { colors, commonStyles } from '../../config/theme';
-import { answerFeedbackMs, puzzlePlacementFeedbackMs, successPresentationMs } from '../../config/gameConfig';
+import {
+  answerFeedbackMs, puzzlePlacementFeedbackMs, successBoardCenter, successPresentationMs, successTransitionMs,
+} from '../../config/gameConfig';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ActivityPanel } from '../components/ActivityPanel';
 import { GameHeader } from '../components/GameHeader';
@@ -17,7 +20,10 @@ import { getGameTheme } from '../gameTheme';
 import { useGameSession } from '../useGameSession';
 import { usePuzzleDrag } from '../usePuzzleDrag';
 
-const screenPadding = 16;
+const screenHorizontalPadding = 8;
+const screenVerticalPadding = 12;
+const screenGap = 12;
+const minimumActivityHeight = 160;
 
 export function GameScreen() {
   const { boardId } = useLocalSearchParams<{ boardId: string }>();
@@ -28,31 +34,64 @@ export function GameScreen() {
 
 function GameView({ boardId }: { boardId: string }) {
   const router = useRouter();
+  const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const {
-    board, session, question, feedback, answerFeedback, result, totalPieces, maxErrors,
+    board, session, question, feedback, answerFeedback, result, totalPieces, trayPieceOrder, maxErrors,
     saveState, answer, placePiece, retrySave, isCurrentPlayer,
   } = useGameSession(boardId);
   const drag = usePuzzleDrag(placePiece);
   const dragging = drag.pieceId !== undefined;
   const navigated = useRef(false);
+  const [exitConfirmation, setExitConfirmation] = useState(false);
+  const [screenHeight, setScreenHeight] = useState(0);
+  const [headerHeight, setHeaderHeight] = useState(44);
+  const [boardCenter, setBoardCenter] = useState<number>();
+  const [presentationProgress] = useState(() => new Animated.Value(0));
+  const [boardSettled, setBoardSettled] = useState(false);
   const [presentationComplete, setPresentationComplete] = useState(false);
   const success = result?.isSuccess === true;
+  const canPresentSuccess = success && !dragging && screenHeight > 0 && boardCenter !== undefined;
   const theme = getGameTheme(board?.categoryId);
-  const boardSize = Math.min(
-    width - insets.left - insets.right - 2 * screenPadding,
-    (height - insets.top - insets.bottom) * 0.44,
-    360,
-  );
+  const usableHeight = screenHeight || height - insets.top - insets.bottom;
+  // Obszar pod nagłówkiem musi pomieścić także przełącznik i przewijaną część panelu.
+  const boardSize = Math.max(0, Math.min(
+    width - insets.left - insets.right - 2 * screenHorizontalPadding,
+    usableHeight - headerHeight - minimumActivityHeight - 2 * (screenVerticalPadding + screenGap),
+    2 * (usableHeight * successBoardCenter - screenVerticalPadding),
+  ));
+  const gameWidth = { width: boardSize };
+  const boardShift = presentationProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, screenHeight * successBoardCenter - (boardCenter ?? 0)],
+  });
+  const controlsOpacity = presentationProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
 
   useFocusEffect(useCallback(() => {
-    if (!success || presentationComplete || !isCurrentPlayer()) return;
+    if (!canPresentSuccess || boardSettled || !isCurrentPlayer()) return;
+    presentationProgress.setValue(0);
+    const transition = Animated.timing(presentationProgress, {
+      toValue: 1,
+      duration: successTransitionMs,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    transition.start(({ finished }) => {
+      if (finished && !navigated.current && isCurrentPlayer()) setBoardSettled(true);
+    });
+    return () => transition.stop();
+  }, [canPresentSuccess, boardSettled, presentationProgress, isCurrentPlayer]));
+
+  // Odliczanie zaczyna się po dojechaniu układanki do pozycji docelowej.
+  useFocusEffect(useCallback(() => {
+    if (!boardSettled || presentationComplete || !isCurrentPlayer()) return;
     const timer = setTimeout(() => {
       if (!navigated.current && isCurrentPlayer()) setPresentationComplete(true);
     }, successPresentationMs);
     return () => clearTimeout(timer);
-  }, [success, presentationComplete, isCurrentPlayer]));
+  }, [boardSettled, presentationComplete, isCurrentPlayer]));
 
   // Po wygranej czekamy na prezentację planszy i zapis lokalny, a po przegranej na zniknięcie informacji o błędzie.
   useFocusEffect(useCallback(() => {
@@ -66,79 +105,125 @@ function GameView({ boardId }: { boardId: string }) {
     });
   }, [dragging, feedback, result, presentationComplete, saveState.status, router, isCurrentPlayer]));
 
-  function goBack() {
-    if (navigated.current) return;
+  const { cancel: cancelDrag } = drag;
+  const exitGame = useCallback(() => {
+    if (navigated.current || !isCurrentPlayer()) return;
     navigated.current = true;
-    drag.cancel();
-    if (router.canGoBack()) router.back();
-    else if (board) router.replace({ pathname: '/boards', params: { categoryId: board.categoryId } });
+    cancelDrag();
+    setExitConfirmation(false);
+    if (board) router.dismissTo({ pathname: '/boards', params: { categoryId: board.categoryId } });
     else router.replace('/categories');
-  }
+  }, [board, cancelDrag, isCurrentPlayer, router]);
+
+  const requestExit = useCallback(() => {
+    if (navigated.current || !isCurrentPlayer()) return;
+    if (session?.status === 'active') {
+      cancelDrag();
+      setExitConfirmation(true);
+    } else {
+      exitGame();
+    }
+  }, [cancelDrag, exitGame, isCurrentPlayer, session?.status]);
+
+  usePreventRemove(session?.status === 'active' && isCurrentPlayer(), ({ data }) => {
+    // Zatwierdzone wyjście uruchamia dismissTo i może kontynuować przechwyconą akcję nawigacji.
+    if (navigated.current) navigation.dispatch(data.action);
+    else requestExit();
+  });
+
+  useFocusEffect(useCallback(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      requestExit();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [requestExit]));
 
   const pieceIds = Array.from({ length: totalPieces }, (_, index) => index);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <View ref={drag.rootRef} collapsable={false} style={styles.screen}>
-        <GameHeader
-          title={board?.name ?? 'Rozgrywka'}
-          score={session?.score}
-          attemptsLeft={session ? Math.max(0, maxErrors - session.errors) : undefined}
-          theme={theme}
-          onBack={goBack}
-        />
+      <View
+        ref={drag.rootRef}
+        collapsable={false}
+        onLayout={({ nativeEvent }) => setScreenHeight(nativeEvent.layout.height)}
+        style={styles.screen}
+      >
+        <Animated.View
+          onLayout={({ nativeEvent }) => setHeaderHeight(nativeEvent.layout.height)}
+          pointerEvents={success ? 'none' : 'auto'}
+          accessibilityElementsHidden={boardSettled}
+          importantForAccessibility={boardSettled ? 'no-hide-descendants' : 'auto'}
+          style={[styles.gameWidth, boardSize > 0 && gameWidth, { opacity: controlsOpacity }]}
+        >
+          <GameHeader
+            title={board?.name ?? 'Rozgrywka'}
+            score={session?.score}
+            attemptsLeft={session ? Math.max(0, maxErrors - session.errors) : undefined}
+            theme={theme}
+            onBack={requestExit}
+          />
+        </Animated.View>
         {board && session && question ? (
           <>
-            <View style={success && styles.centeredBoard}>
+            <Animated.View
+              onLayout={({ nativeEvent: { layout } }) => setBoardCenter(layout.y + layout.height / 2)}
+              style={{ zIndex: 1, transform: [{ translateY: boardShift }] }}
+            >
               <PuzzleBoard
                 grid={board.grid}
                 pieceIds={pieceIds}
                 revealedPieceIds={session.revealedPieceIds}
                 flashPieceId={feedback?.revealedPieceId}
                 flashDuration={feedback?.kind === 'placement' ? puzzlePlacementFeedbackMs : answerFeedbackMs}
-                highlighted={success && !presentationComplete}
+                highlighted={boardSettled && !presentationComplete}
                 registerField={drag.registerField}
                 size={boardSize}
                 theme={theme}
               />
-            </View>
-            {!success && (session.status === 'active' || feedback || dragging) && (
-              <ActivityPanel
-                theme={theme}
-                interactionLocked={dragging}
-                quiz={
-                  <QuizPanel
-                    question={question}
-                    // Identyfikator opcji trafia do answer z useGameSession, gdy gracz nie przeciąga puzzla.
-                    onAnswer={(option) => { if (!drag.isActive()) answer(option); }}
-                    theme={theme}
-                    feedback={answerFeedback}
-                    disabled={dragging || !!feedback || session.status !== 'active'}
-                  />
-                }
-                puzzles={
-                  <PuzzleTray
-                    pieceIds={pieceIds.filter((pieceId) => !session.revealedPieceIds.includes(pieceId))}
-                    theme={theme}
-                    hiddenPieceId={drag.overlay ? drag.pieceId : undefined}
-                    disabled={dragging || !!feedback || session.status !== 'active'}
-                    onStart={drag.start}
-                    onMove={drag.move}
-                    onRelease={drag.release}
-                    onCancel={drag.cancel}
-                  />
-                }
-              />
+            </Animated.View>
+            {!boardSettled && (success || session.status === 'active' || feedback || dragging) && (
+              <Animated.View
+                pointerEvents={success ? 'none' : 'auto'}
+                style={[styles.gameWidth, styles.activity, gameWidth, { opacity: controlsOpacity }]}
+              >
+                <ActivityPanel
+                  theme={theme}
+                  interactionLocked={dragging || success}
+                  quiz={
+                    <QuizPanel
+                      question={question}
+                      // Identyfikator opcji trafia do answer z useGameSession, gdy gracz nie przeciąga puzzla.
+                      onAnswer={(option) => { if (!drag.isActive()) answer(option); }}
+                      theme={theme}
+                      feedback={answerFeedback}
+                      disabled={dragging || !!feedback || session.status !== 'active'}
+                    />
+                  }
+                  puzzles={
+                    <PuzzleTray
+                      pieceIds={trayPieceOrder.filter((pieceId) => !session.revealedPieceIds.includes(pieceId))}
+                      theme={theme}
+                      hiddenPieceId={drag.overlay ? drag.pieceId : undefined}
+                      disabled={dragging || !!feedback || session.status !== 'active'}
+                      onStart={drag.start}
+                      onMove={drag.move}
+                      onRelease={drag.release}
+                      onCancel={drag.cancel}
+                    />
+                  }
+                />
+              </Animated.View>
             )}
             {success && presentationComplete && saveState.status === 'error' && (
-              <View style={styles.saveError}>
+              <View style={[styles.gameWidth, styles.saveError, gameWidth]}>
                 <Text style={styles.errorTitle}>Nie udało się zapisać postępu na urządzeniu.</Text>
                 <Text style={styles.hint}>{saveState.message}</Text>
                 <PrimaryButton label="Ponów zapis" onPress={retrySave} />
               </View>
             )}
             {success && presentationComplete && saveState.status === 'saving' && (
-              <Text style={styles.hint}>Zapisywanie postępu…</Text>
+              <Text style={[styles.gameWidth, styles.saveError, styles.hint, gameWidth]}>Zapisywanie postępu…</Text>
             )}
           </>
         ) : (
@@ -157,16 +242,39 @@ function GameView({ boardId }: { boardId: string }) {
           </Animated.View>
         )}
       </View>
+      <Modal
+        visible={exitConfirmation}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setExitConfirmation(false)}
+      >
+        <View style={styles.dialogBackdrop}>
+          <View accessibilityViewIsModal style={styles.dialog}>
+            <Text accessibilityRole="header" style={styles.dialogTitle}>Opuścić rozgrywkę?</Text>
+            <Text style={styles.dialogMessage}>Jeśli wyjdziesz, utracisz postęp bieżącej próby.</Text>
+            <View style={styles.dialogActions}>
+              <PrimaryButton label="Zostań" variant="ghost" onPress={() => setExitConfirmation(false)} />
+              <PrimaryButton label="Wyjdź" onPress={exitGame} />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  screen: { flex: 1, padding: screenPadding, gap: 12 },
-  centeredBoard: { flex: 1, justifyContent: 'center' },
-  dragOverlay: { position: 'absolute', left: 0, top: 0, zIndex: 1, elevation: 6 },
-  saveError: { gap: 6 },
+  screen: { flex: 1, paddingHorizontal: screenHorizontalPadding, paddingVertical: screenVerticalPadding, gap: screenGap },
+  gameWidth: { alignSelf: 'center' },
+  activity: { flex: 1, minHeight: 0 },
+  dragOverlay: { position: 'absolute', left: 0, top: 0, zIndex: 2, elevation: 6 },
+  saveError: { position: 'absolute', bottom: 8, gap: 6, zIndex: 2 },
   errorTitle: { color: colors.danger },
   hint: { color: colors.muted, fontSize: 13 },
+  dialogBackdrop: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: 'rgba(0, 0, 0, 0.55)' },
+  dialog: { alignSelf: 'center', width: '100%', maxWidth: 400, padding: 20, gap: 12, borderRadius: 16, backgroundColor: colors.surface },
+  dialogTitle: { color: colors.text, fontSize: 20, fontWeight: '700' },
+  dialogMessage: { color: colors.muted, fontSize: 16, lineHeight: 24 },
+  dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
 });

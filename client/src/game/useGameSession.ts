@@ -6,7 +6,7 @@ import { answerFeedbackMs, gameConfig, puzzlePlacementFeedbackMs } from '../conf
 import type { Question } from '../models/content';
 import type { GameAnswer, GameResult } from '../models/game';
 import { saveSuccessfulGame } from '../progress/progressService';
-import { createGameSession, getTotalPieces, reduceGameSession, shuffleQuestions, submitAnswer, type GameSession } from './gameSession';
+import { createGameSession, getTotalPieces, reduceGameSession, shuffleItems, submitAnswer, type GameSession } from './gameSession';
 import { captureSessionState, isCurrentSessionState, sessionNavigation } from '../account/session';
 
 export type AnswerFeedback = {
@@ -63,7 +63,7 @@ function attemptReducer(attempt: Attempt, action: AttemptAction): Attempt {
 function initializeAttempt(boardId: string): Attempt {
   const board = contentCatalog.getBoardById(boardId);
   if (!board) return { session: null };
-  const questions = shuffleQuestions(contentCatalog.getQuestionsByBoardId(boardId), Math.random);
+  const questions = shuffleItems(contentCatalog.getQuestionsByBoardId(boardId), Math.random);
   return { session: createGameSession(board, questions) };
 }
 
@@ -71,6 +71,11 @@ export function useGameSession(boardId: string) {
   const playerIdentity = useRef(captureSessionState()).current;
   const isCurrentPlayer = useCallback(() => isCurrentSessionState(playerIdentity), [playerIdentity]);
   const [{ session, feedback }, dispatch] = useReducer(attemptReducer, boardId, initializeAttempt);
+  const totalPieces = session ? getTotalPieces(session.board) : 0;
+  // Kolejność puzzli dla panelu losujemy przy rozpoczęciu próby, zanim GameScreen odfiltruje odsłonięte pola.
+  const [trayPieceOrder] = useState(() =>
+    shuffleItems(Array.from({ length: totalPieces }, (_, pieceId) => pieceId), Math.random),
+  );
   const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
   const [saveAttempt, retry] = useReducer((attempt: number) => attempt + 1, 0);
   const saveOperation = useRef<{
@@ -134,7 +139,8 @@ export function useGameSession(boardId: string) {
     answerFeedback,
     result: isCurrentPlayer() ? result : undefined,
     isCurrentPlayer,
-    totalPieces: session ? getTotalPieces(session.board) : 0,
+    totalPieces,
+    trayPieceOrder,
     maxErrors: gameConfig.maxErrors,
     saveState,
     answer: (optionId: GameAnswer) => {
