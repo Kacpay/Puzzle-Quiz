@@ -11,6 +11,7 @@ export type ContentValidationCode =
   | 'question_board_missing'
   | 'invalid_question_options'
   | 'invalid_grid_dimensions'
+  | 'invalid_puzzle_images'
   | 'insufficient_questions';
 
 export type ContentValidationDiagnostic = {
@@ -95,15 +96,28 @@ export const validateContent = ({
       return;
     }
 
+    const pieceCount = rows * columns;
+    const { pieceImages } = board;
+    if (
+      pieceImages !== undefined &&
+      (pieceImages.length !== pieceCount || Array.from(pieceImages).some((image) => image == null))
+    ) {
+      diagnostics.push({
+        code: 'invalid_puzzle_images',
+        entityId: board.id,
+        boardId: board.id,
+        message: `Plansza „${board.id}” musi mieć komplet ${pieceCount} przypisanych fragmentów ilustracji.`,
+      });
+    }
+
     const questionCount = contentQuestions.filter((question) => question.boardId === board.id).length;
     // Gracz korzystający wyłącznie z quizu potrzebuje osobnego pytania do odsłonięcia każdego pola.
-    const requiredQuestionCount = rows * columns;
-    if (questionCount < requiredQuestionCount) {
+    if (questionCount < pieceCount) {
       diagnostics.push({
         code: 'insufficient_questions',
         entityId: board.id,
         boardId: board.id,
-        message: `Board "${board.id}" has ${questionCount} question(s), but needs ${requiredQuestionCount}.`,
+        message: `Board "${board.id}" has ${questionCount} question(s), but needs ${pieceCount}.`,
       });
     }
   });

@@ -1,27 +1,35 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, StyleSheet, Text, View, type ImageRequireSource } from 'react-native';
 
 import type { GameTheme } from '../gameTheme';
 
 export function PuzzlePiece({
-  pieceId, theme, flashDuration,
-}: { pieceId: number; theme: GameTheme; flashDuration?: number }) {
+  pieceId, image, theme, flashDuration,
+}: { pieceId: number; image?: ImageRequireSource; theme: GameTheme; flashDuration?: number }) {
+  const hasImage = image !== undefined;
+
   return (
     <View
       accessible
       accessibilityLabel={`Puzzel ${pieceId + 1}`}
-      style={[styles.piece, { backgroundColor: theme.piece, borderColor: theme.border }]}
+      style={hasImage ? styles.imagePiece : [styles.piece, { backgroundColor: theme.piece, borderColor: theme.border }]}
     >
-      <View pointerEvents="none" style={[styles.inset, { borderColor: theme.highlight }]} />
-      {flashDuration !== undefined && <PuzzleFlash color={theme.accent} duration={flashDuration} />}
-      <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.number, { color: theme.accent }]}>
-        {pieceId + 1}
-      </Text>
+      {hasImage
+        ? <Image accessible={false} source={image} resizeMode="stretch" style={styles.image} />
+        : <View pointerEvents="none" style={[styles.inset, { borderColor: theme.highlight }]} />}
+      {flashDuration !== undefined && (
+        <PuzzleFlash color={theme.accent} duration={flashDuration} squared={hasImage} />
+      )}
+      {!hasImage && (
+        <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.number, { color: theme.accent }]}>
+          {pieceId + 1}
+        </Text>
+      )}
     </View>
   );
 }
 
-function PuzzleFlash({ color, duration }: { color: string; duration: number }) {
+function PuzzleFlash({ color, duration, squared }: { color: string; duration: number; squared: boolean }) {
   const [opacity] = useState(() => new Animated.Value(0.65));
 
   useEffect(() => {
@@ -36,12 +44,19 @@ function PuzzleFlash({ color, duration }: { color: string; duration: number }) {
     return () => fade.stop();
   }, [duration, opacity]);
 
-  return <Animated.View pointerEvents="none" style={[styles.flash, { backgroundColor: color, opacity }]} />;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, !squared && styles.roundedFlash, { backgroundColor: color, opacity }]}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
   piece: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1 },
+  imagePiece: { flex: 1 },
+  image: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   inset: { ...StyleSheet.absoluteFill, margin: 4, borderRadius: 6, borderWidth: 1 },
-  flash: { ...StyleSheet.absoluteFill, borderRadius: 9 },
+  roundedFlash: { borderRadius: 9 },
   number: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });

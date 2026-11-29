@@ -141,6 +141,8 @@ function GameView({ boardId }: { boardId: string }) {
   }, [requestExit]));
 
   const pieceIds = Array.from({ length: totalPieces }, (_, index) => index);
+  // Identyfikator puzzla wybiera ten sam obraz w panelu, na układance i pod palcem.
+  const pieceImages = board?.pieceImages;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
@@ -174,6 +176,7 @@ function GameView({ boardId }: { boardId: string }) {
               <PuzzleBoard
                 grid={board.grid}
                 pieceIds={pieceIds}
+                pieceImages={pieceImages}
                 revealedPieceIds={session.revealedPieceIds}
                 flashPieceId={feedback?.revealedPieceId}
                 flashDuration={feedback?.kind === 'placement' ? puzzlePlacementFeedbackMs : answerFeedbackMs}
@@ -204,6 +207,7 @@ function GameView({ boardId }: { boardId: string }) {
                   puzzles={
                     <PuzzleTray
                       pieceIds={trayPieceOrder.filter((pieceId) => !session.revealedPieceIds.includes(pieceId))}
+                      pieceImages={pieceImages}
                       theme={theme}
                       hiddenPieceId={drag.overlay ? drag.pieceId : undefined}
                       disabled={dragging || !!feedback || session.status !== 'active'}
@@ -239,7 +243,7 @@ function GameView({ boardId }: { boardId: string }) {
             importantForAccessibility="no-hide-descendants"
             style={[styles.dragOverlay, drag.overlay, { transform: drag.overlayTransform }]}
           >
-            <PuzzlePiece pieceId={drag.pieceId} theme={theme} />
+            <PuzzlePiece pieceId={drag.pieceId} image={pieceImages?.[drag.pieceId]} theme={theme} />
           </Animated.View>
         )}
       </View>

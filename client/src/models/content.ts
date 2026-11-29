@@ -1,3 +1,5 @@
+import type { ImageRequireSource } from 'react-native';
+
 export type QuestionOption = {
   id: string;
   label: string;
@@ -18,6 +20,7 @@ export type Board = {
   name: string;
   description: string;
   image: string;
+  pieceImages?: readonly ImageRequireSource[];
   grid: {
     rows: number;
     columns: number;

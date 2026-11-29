@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { StyleSheet, Text, View, type GestureResponderEvent, type ImageRequireSource } from 'react-native';
 
 import { colors } from '../../config/theme';
 import { PuzzlePiece } from './PuzzlePiece';
@@ -8,6 +8,7 @@ import type { PuzzlePoint } from '../usePuzzleDrag';
 
 type Props = {
   pieceIds: readonly number[];
+  pieceImages?: readonly ImageRequireSource[];
   theme: GameTheme;
   hiddenPieceId?: number;
   disabled: boolean;
@@ -17,7 +18,7 @@ type Props = {
   onCancel: () => void;
 };
 
-export function PuzzleTray({ pieceIds, hiddenPieceId, ...pieceProps }: Props) {
+export function PuzzleTray({ pieceIds, pieceImages, hiddenPieceId, ...pieceProps }: Props) {
   if (pieceIds.length === 0) {
     return <Text style={styles.empty}>Wszystkie puzzle są na układance.</Text>;
   }
@@ -25,7 +26,13 @@ export function PuzzleTray({ pieceIds, hiddenPieceId, ...pieceProps }: Props) {
   return (
     <View style={styles.tray}>
       {pieceIds.map((pieceId) => (
-        <TrayPiece key={pieceId} pieceId={pieceId} hidden={pieceId === hiddenPieceId} {...pieceProps} />
+        <TrayPiece
+          key={pieceId}
+          pieceId={pieceId}
+          image={pieceImages?.[pieceId]}
+          hidden={pieceId === hiddenPieceId}
+          {...pieceProps}
+        />
       ))}
     </View>
   );
@@ -37,8 +44,12 @@ function touchPoint({ nativeEvent }: GestureResponderEvent): PuzzlePoint {
 }
 
 function TrayPiece({
-  pieceId, hidden, theme, disabled, onStart, onMove, onRelease, onCancel,
-}: Omit<Props, 'pieceIds' | 'hiddenPieceId'> & { pieceId: number; hidden: boolean }) {
+  pieceId, image, hidden, theme, disabled, onStart, onMove, onRelease, onCancel,
+}: Omit<Props, 'pieceIds' | 'pieceImages' | 'hiddenPieceId'> & {
+  pieceId: number;
+  image?: ImageRequireSource;
+  hidden: boolean;
+}) {
   const source = useRef<View>(null);
   return (
     <View
@@ -60,7 +71,7 @@ function TrayPiece({
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
       style={[styles.slot, hidden && styles.hidden]}
     >
-      <PuzzlePiece pieceId={pieceId} theme={theme} />
+      <PuzzlePiece pieceId={pieceId} image={image} theme={theme} />
     </View>
   );
 }

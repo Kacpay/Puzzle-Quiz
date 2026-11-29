@@ -22,11 +22,11 @@ Obecna implementacja obejmuje:
 - ekrany powitalny, rejestracji i logowania, kategorii, plansz, gry, wyniku oraz profilu;
 - lokalne definicje kategorii, plansz i pytań;
 - logikę oceny odpowiedzi, losowania odsłanianych fragmentów, punktacji oraz sukcesu i porażki;
-- uproszczony widok układanki z licznikiem odsłoniętych fragmentów;
+- układankę z obsługą gotowych fragmentów ilustracji i liczbowych puzzli oraz panel z quizem i przeciąganiem puzzli;
 - lokalny zapis postępu oraz integrację z API profilu i synchronizacji;
 - testy wybranych reguł gry.
 
-Nawigacja korzysta z Expo Router, postęp jest zapisywany w SQLite, a token sesji w SecureStore. Planowane zmiany obejmują renderowanie ilustracji i przeciąganie puzzli oraz przełączany panel aktywności.
+Nawigacja korzysta z Expo Router, postęp jest zapisywany w SQLite, a token sesji w SecureStore.
 
 **Uwierzytelnianie ma charakter demonstracyjny.** Backend wydaje losowe tokeny sesji, przechowuje ich skróty i weryfikuje nagłówek `Authorization: Bearer`. Nadal stosuje uproszczone haszowanie haseł. Prototyp wymaga zmian przed wdrożeniem produkcyjnym.
 
@@ -98,6 +98,35 @@ npm start
 ```
 
 Domyślny adres API jest skonfigurowany dla emulatora Androida (`10.0.2.2:8000`) i lokalnego hosta na pozostałych platformach (`127.0.0.1:8000`). Przy testowaniu na fizycznym telefonie dostosuj adres w `client/src/services/api/client.ts` do adresu komputera w sieci lokalnej i udostępnij backend w tej sieci.
+
+## Dodawanie ilustracji do planszy
+
+Wybierz kwadratową ilustrację, której bok w pikselach dzieli się przez rozmiar
+siatki. Przykładowo do planszy `solar-system` pasuje obraz 1024 × 1024 px
+i siatka 2 × 2. Obraz źródłowy możesz zapisać w `artwork/puzzles/`.
+Z głównego katalogu repozytorium uruchom:
+
+```powershell
+python -m pip install -r scripts/requirements.txt
+python scripts/split_puzzle_image.py artwork/puzzles/solar-system.jpg solar-system 2
+```
+
+Skrypt zapisze `piece-0.png` do `piece-3.png` w
+`client/assets/puzzles/solar-system/`. W `client/src/content/boards.ts`
+zaimportuj fragmenty na początku pliku:
+
+```typescript
+import solarTopLeft from '../../assets/puzzles/solar-system/piece-0.png';
+import solarTopRight from '../../assets/puzzles/solar-system/piece-1.png';
+import solarBottomLeft from '../../assets/puzzles/solar-system/piece-2.png';
+import solarBottomRight from '../../assets/puzzles/solar-system/piece-3.png';
+```
+
+W definicji planszy `solar-system` dodaj pole
+`pieceImages: [solarTopLeft, solarTopRight, solarBottomLeft, solarBottomRight]`.
+Kolejność odpowiada numeracji plików. Bez pola `pieceImages` plansza
+używa liczbowych puzzli. Po przypisaniu fragmentów uruchom w kliencie
+`npm test`, które obejmuje kontrolę lokalnej treści.
 
 ## Weryfikacja klienta
 
