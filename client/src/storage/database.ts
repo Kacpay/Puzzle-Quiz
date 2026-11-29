@@ -57,6 +57,7 @@ async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
   }
 }
 
+/** Współdzieli otwieranie bazy i migracje. Po błędzie kolejne wywołanie ponawia otwarcie. */
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   databasePromise ??= openDatabase().catch(error => {
     databasePromise = undefined;

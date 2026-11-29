@@ -1,4 +1,4 @@
-"""Database assertions and cleanup for the opt-in client integration check."""
+"""Sprawdza stan PostgreSQL i usuwa konta utworzone przez test integracyjny klienta."""
 import json
 import re
 import sys

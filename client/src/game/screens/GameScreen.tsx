@@ -41,6 +41,7 @@ function GameView({ boardId }: { boardId: string }) {
     board, session, question, feedback, answerFeedback, result, totalPieces, trayPieceOrder, maxErrors,
     saveState, answer, placePiece, retrySave, isCurrentPlayer,
   } = useGameSession(boardId);
+  // usePuzzleDrag przekazuje identyfikatory puzzla i pola do placePiece z useGameSession.
   const drag = usePuzzleDrag(placePiece);
   const dragging = drag.pieceId !== undefined;
   const navigated = useRef(false);
@@ -84,7 +85,7 @@ function GameView({ boardId }: { boardId: string }) {
     return () => transition.stop();
   }, [canPresentSuccess, boardSettled, presentationProgress, isCurrentPlayer]));
 
-  // Odliczanie zaczyna się po dojechaniu układanki do pozycji docelowej.
+  // Czas prezentacji wygranej liczymy od zakończenia animacji przesunięcia układanki.
   useFocusEffect(useCallback(() => {
     if (!boardSettled || presentationComplete || !isCurrentPlayer()) return;
     const timer = setTimeout(() => {
@@ -193,7 +194,7 @@ function GameView({ boardId }: { boardId: string }) {
                   quiz={
                     <QuizPanel
                       question={question}
-                      // Identyfikator opcji trafia do answer z useGameSession, gdy gracz nie przeciąga puzzla.
+                      // QuizPanel przekazuje identyfikator opcji do answer z useGameSession. Aktywny gest blokuje odpowiedź.
                       onAnswer={(option) => { if (!drag.isActive()) answer(option); }}
                       theme={theme}
                       feedback={answerFeedback}

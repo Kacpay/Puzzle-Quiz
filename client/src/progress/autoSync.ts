@@ -2,7 +2,10 @@ import { AppState } from 'react-native';
 import { captureSessionState } from '../account/session';
 import { synchronizeProgress } from './syncProgress';
 
-// Cykliczne próby w aktywnej aplikacji wznawiają synchronizację po powrocie połączenia.
+/**
+ * Ponawia synchronizację konta w aktywnej aplikacji, także po jej powrocie na pierwszy plan.
+ * Zwraca funkcję, która zatrzymuje ponawianie i usuwa nasłuch zmiany stanu aplikacji.
+ */
 export function startProgressSync(): () => void {
   let active = AppState.currentState == null || AppState.currentState === 'active';
   let stopped = false;

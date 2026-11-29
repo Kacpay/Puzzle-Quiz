@@ -29,6 +29,7 @@ def complete_board(
     user: User,
     db: Session,
 ) -> CompletedBoard:
+    """Zatwierdza ukończenie planszy i przy ponowieniu zwraca istniejący rekord."""
     insert = pg_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
     db.execute(insert(CompletedBoard).values(
         id=uuid4(), user_id=user.id, board_id=payload.board_id, completed_at=datetime.now(timezone.utc),
@@ -44,7 +45,10 @@ def add_points(
     user: User,
     db: Session,
 ) -> PointsEntry:
-    # Klient API wysyła ukończenie planszy przed punktami, bo zapis punktów wymaga istniejącego ukończenia.
+    """Zatwierdza najlepszy wynik dla ukończonej planszy i zwraca zapisany rekord.
+
+    Zgłasza BoardNotCompletedError, jeśli ukończenie nie zostało jeszcze zapisane.
+    """
     if db.scalar(select(CompletedBoard.id).where(
         CompletedBoard.user_id == user.id, CompletedBoard.board_id == payload.board_id,
     )) is None:

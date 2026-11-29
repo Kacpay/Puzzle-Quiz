@@ -9,6 +9,11 @@ export type GameSaveOutcome = {
   syncStatus: 'local' | 'synced' | 'pending';
 };
 
+/**
+ * Zapisuje wynik lokalnie dla tożsamości gracza z chwili wywołania. Gość otrzymuje status `local`.
+ * Status `pending` potwierdza zapis lokalny. Synchronizacja może jeszcze trwać lub wymagać ponowienia.
+ * Przy `waitForSync: false` funkcja zwraca wynik bez czekania na odpowiedź serwera.
+ */
 export async function saveSuccessfulGame(
   result: GameResult,
   { waitForSync = true }: { waitForSync?: boolean } = {},
@@ -35,7 +40,6 @@ export async function saveSuccessfulGame(
     return { progress: synchronized, syncStatus: pending.length ? 'pending' : 'synced' };
   } catch {
     assertCurrentSessionState(identity);
-    // Błąd synchronizacji nie cofa zapisu lokalnego. autoSync ponowi wysyłkę wpisów z kolejki konta.
     return { progress, syncStatus: 'pending' };
   }
 }

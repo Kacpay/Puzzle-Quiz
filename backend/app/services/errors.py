@@ -1,4 +1,4 @@
-"""Expected operation failures; HTTP mapping belongs to the API layer."""
+"""Błędy operacji serwisowych, które warstwa API mapuje na odpowiedzi HTTP."""
 
 class EmailAlreadyRegisteredError(Exception):
     pass

@@ -43,7 +43,10 @@ export const createGameSession = (board: Board, boardQuestions: readonly Questio
   status: 'active',
 });
 
-/** Przekazane źródło losowości umożliwia powtarzalny wybór pola w testach. */
+/**
+ * Zwraca identyfikator losowego nieodsłoniętego pola albo `null`, gdy wszystkie pola są odsłonięte.
+ * Podanie własnego źródła losowości pozwala powtórzyć wybór pola w testach.
+ */
 export const selectRandomUnrevealedPiece = (
   totalPieces: number,
   revealedPieces: readonly number[],
@@ -75,8 +78,8 @@ function recordError(session: GameSession, penalty: number, config: GameConfig):
   return { ...next, status: 'failure', result: makeResult(next, false, 0) };
 }
 
-// Odsłonięcie pola przez quiz lub ułożenie puzzla przesuwa grę do następnego pytania.
-// Odsłonięcie ostatniego pola kończy rozgrywkę i dolicza premię.
+// Odsłonięcie pola przez quiz lub ułożenie puzzla zmienia pytanie.
+// Odsłonięcie ostatniego pola kończy próbę i dolicza premię.
 function revealPiece(session: GameSession, pieceId: number, points: number, config: GameConfig): GameSession {
   const revealedPieceIds = [...session.revealedPieceIds, pieceId];
   const revealedPieces = revealedPieceIds.length;
@@ -98,6 +101,10 @@ function isAvailablePiece(session: GameSession, pieceId: number): boolean {
     !session.revealedPieceIds.includes(pieceId);
 }
 
+/**
+ * Wylicza stan próby po odpowiedzi, ułożeniu puzzla lub ponowieniu.
+ * Zwraca ten sam obiekt, gdy zdarzenie zostaje pominięte, co pozwala useGameSession pominąć informację zwrotną.
+ */
 export const reduceGameSession = (
   session: GameSession,
   event: GameEvent,
@@ -120,6 +127,7 @@ export const reduceGameSession = (
       : recordError(session, config.penaltyPerWrongPlacement, config);
   }
 
+  // Identyfikator opcji przekazany przez submitAnswer porównujemy z correctOptionId bieżącego pytania.
   const question = session.questions[session.currentQuestionIndex];
   if (!question || !question.options.some((option) => option.id === event.answer)) return session;
   if (event.answer !== question.correctOptionId) {

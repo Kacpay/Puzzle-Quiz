@@ -24,6 +24,10 @@ function measure(view: View | null): Promise<Rect | undefined> {
   });
 }
 
+/**
+ * Przelicza położenie palca na pozycję przeciąganego puzzla i na pole docelowe.
+ * onDrop powinno zwrócić true po odsłonięciu pola. Wynik false powoduje animację powrotu puzzla.
+ */
 export function usePuzzleDrag(onDrop: (pieceId: number, fieldId: number) => boolean) {
   const rootRef = useRef<View>(null);
   const fields = useRef(new Map<number, View>());
@@ -115,6 +119,7 @@ export function usePuzzleDrag(onDrop: (pieceId: number, fieldId: number) => bool
     const targets = await Promise.all(
       Array.from(fields.current, async ([fieldId, view]) => ({ fieldId, rect: await measure(view) })),
     );
+    // Pomiary mogą wrócić po anulowaniu gestu. Taki wynik nie trafia do useGameSession.
     if (active.current !== drag) return;
     if (!focused.current || !isCurrentSessionState(player)) {
       cancel();
@@ -123,7 +128,6 @@ export function usePuzzleDrag(onDrop: (pieceId: number, fieldId: number) => bool
     const target = targets.find(({ rect }) => rect &&
       point.x >= rect.x && point.x < rect.x + rect.width &&
       point.y >= rect.y && point.y < rect.y + rect.height);
-    // GameScreen przekazuje tu placePiece z useGameSession. Hook zwraca true po odsłonięciu pola.
     if (target && onDrop(drag.pieceId, target.fieldId)) {
       cancel();
       return;

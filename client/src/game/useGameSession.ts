@@ -35,6 +35,7 @@ function attemptReducer(attempt: Attempt, action: AttemptAction): Attempt {
   }
   if (!session || feedback) return attempt;
   if (action.type === 'place_piece') {
+    // Wynik obliczony przez placePiece dotyczy tylko stanu, z którego rozpoczęto umieszczanie puzzla.
     if (session !== action.previous) return attempt;
     const revealedPieceId = action.next.revealedPieceIds[session.revealedPieces];
     return {
@@ -44,8 +45,7 @@ function attemptReducer(attempt: Attempt, action: AttemptAction): Attempt {
   }
   if (session.questions[session.currentQuestionIndex] !== action.question) return attempt;
 
-  // Poprawność sprawdza reduceGameSession w gameSession.ts.
-  // Ze zmiany liczby błędów tworzymy informację o odpowiedzi wyświetlaną w QuizPanel.
+  // submitAnswer przekazuje optionId do reguł gry, a zmiana liczby błędów określa informację zwrotną dla QuizPanel.
   const next = submitAnswer(session, action.optionId, gameConfig, () => action.randomValue);
   if (next === session) return attempt;
   return {
@@ -67,6 +67,10 @@ function initializeAttempt(boardId: string): Attempt {
   return { session: createGameSession(board, questions) };
 }
 
+/**
+ * Wiąże próbę z planszą i tożsamością gracza z chwili montowania.
+ * Po wygranej zapisuje postęp lokalnie i udostępnia GameScreen stan tego zapisu.
+ */
 export function useGameSession(boardId: string) {
   const playerIdentity = useRef(captureSessionState()).current;
   const isCurrentPlayer = useCallback(() => isCurrentSessionState(playerIdentity), [playerIdentity]);
@@ -148,6 +152,7 @@ export function useGameSession(boardId: string) {
         dispatch({ type: 'answer', question, optionId, randomValue: Math.random() });
       }
     },
+    /** Zwraca true po odsłonięciu pola. Niepoprawne ułożenie może zużyć próbę i zwrócić false. */
     placePiece: (pieceId: number, fieldId: number) => {
       if (!session || feedback || !isCurrentSessionState(playerIdentity)) return false;
       const next = reduceGameSession(session, { type: 'puzzle_placed', pieceId, fieldId }, gameConfig);

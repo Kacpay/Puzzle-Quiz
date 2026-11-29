@@ -23,6 +23,7 @@ async function sync(session: AuthResponse, identity: ReturnType<typeof captureSe
   assertCurrentSessionState(identity);
   const completed = new Set(remote.completedBoards.map(board => board.boardId));
   const scores = new Map(remote.pointsEntries.map(entry => [entry.boardId, entry.points]));
+  // Wpis opuszcza kolejkę po potwierdzeniu ukończenia i co najmniej takiego wyniku, jaki wysłano.
   let confirmed = true;
   for (const entry of pending) {
     assertCurrentSessionState(identity);
@@ -37,6 +38,10 @@ async function sync(session: AuthResponse, identity: ReturnType<typeof captureSe
   return progress;
 }
 
+/**
+ * Synchronizuje lokalną kolejkę z postępem na serwerze dla aktywnej sesji konta.
+ * Równoległe wywołania dla tej samej sesji współdzielą wynik trwającej operacji.
+ */
 export function synchronizeProgress(session: AuthResponse): Promise<LocalProgress> {
   if (session.userId === GUEST_ACCOUNT_ID || !session.accessToken) {
     return Promise.reject(new Error('A valid account session is required for synchronization.'));
@@ -48,7 +53,6 @@ export function synchronizeProgress(session: AuthResponse): Promise<LocalProgres
       throw new Error('Synchronization requires the current account session.');
     }
   } catch (error) { return Promise.reject(error); }
-  // Odświeżenie profilu, zapis wyniku i automatyczna synchronizacja mogą współdzielić operację tej samej sesji.
   const existing = inFlight.get(identity);
   if (existing) return existing;
   const operation = sync(session, identity).finally(() => { inFlight.delete(identity); });

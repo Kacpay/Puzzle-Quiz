@@ -24,7 +24,7 @@ async function persistSession(next: AuthResponse | null) {
 
 function changeSession(next: AuthResponse | null): Promise<void> {
   const expected = state;
-  // Kolejkujemy zapisy w SecureStore, żeby spóźnione logowanie nie nadpisało nowszej sesji.
+  // Kolejkujemy zapisy w SecureStore, by móc przywrócić bieżącą sesję po spóźnionym zapisie.
   const operation = sessionWrite.then(async () => {
     if (state !== expected) throw new SessionChangedError();
     await persistSession(next);
@@ -47,6 +47,10 @@ function publish(next: SessionState) {
   listeners.forEach(listener => listener());
 }
 
+/**
+ * Zwraca stan gotowej sesji, którego tożsamość można porównać po operacji asynchronicznej.
+ * Przed zakończeniem odtwarzania sesji lub po błędzie odtwarzania zgłasza SessionChangedError.
+ */
 export function captureSessionState() {
   if (state.status !== 'ready') throw new SessionChangedError();
   return state;

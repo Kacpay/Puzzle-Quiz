@@ -4,6 +4,10 @@ import { accountSessionStore, captureSessionState, assertCurrentSessionState } f
 import { synchronizeProgress } from '../progress/syncProgress';
 import { GUEST_ACCOUNT_ID, localProgressStore } from '../progress/progressStore';
 
+/**
+ * Po logowaniu lub rejestracji zapisuje sesję i podejmuje próbę synchronizacji.
+ * Błąd synchronizacji po zapisaniu sesji nie przerywa uwierzytelnienia.
+ */
 export async function authenticate(
   credentials: Credentials | RegistrationCredentials,
   registering: boolean,
@@ -14,11 +18,11 @@ export async function authenticate(
     : await apiClient.login(credentials);
   assertCurrentSessionState(identity);
   await accountSessionStore.set(session);
-  // Po zapisaniu sesji błąd synchronizeProgress zostawia wpisy w kolejce lokalnej i nie przerywa logowania.
   try { await synchronizeProgress(session); } catch { /* Kolejka pozostaje dostępna do ponowienia. */ }
   return session;
 }
 
+/** Dla gościa zwraca lokalny postęp i pusty profil bez wywoływania API. */
 export async function loadAccountProgress(): Promise<{ profile: ProfileResponse | null; progress: LocalProgress }> {
   const identity = captureSessionState();
   const storedSession = identity.session;

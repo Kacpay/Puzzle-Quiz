@@ -2,7 +2,7 @@ import hashlib
 
 
 def hash_password(password: str) -> str:
-    """Development-only deterministic hash; replace with a password KDF in production."""
+    """Wylicza skrót hasła na potrzeby prototypu. W produkcji potrzebna jest funkcja KDF do haseł."""
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
 

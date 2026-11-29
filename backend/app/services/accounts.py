@@ -16,7 +16,10 @@ from app.services.errors import (
 
 
 def create_session(user_id: UUID, db: Session) -> tuple[str, UserSession]:
-    # Oryginalny token trafia do LoginResponse. UserSession przechowuje jego skrót.
+    """Dodaje sesję do transakcji, którą zatwierdza wywołujący.
+
+    Zwraca jawny token do LoginResponse oraz UserSession z tokenem zapisanym w postaci skrótu.
+    """
     token = secrets.token_urlsafe(32)
     session = UserSession(
         user_id=user_id,

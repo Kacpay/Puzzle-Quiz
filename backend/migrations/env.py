@@ -3,6 +3,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.config import settings
 from app.models.base import Base
+# Import rejestruje modele w Base.metadata, z którego Alembic odczytuje schemat.
 from app import models  # noqa: F401
 
 target_metadata = Base.metadata
