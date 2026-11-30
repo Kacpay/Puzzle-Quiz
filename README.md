@@ -101,25 +101,40 @@ Domyślny adres API jest skonfigurowany dla emulatora Androida (`10.0.2.2:8000`)
 
 ## Dodawanie ilustracji do planszy
 
-Wybierz kwadratową ilustrację, której bok w pikselach dzieli się przez rozmiar
-siatki. Przykładowo do planszy `solar-system` pasuje obraz 1024 × 1024 px
-i siatka 2 × 2. Obraz źródłowy możesz zapisać w `artwork/puzzles/`.
-Z głównego katalogu repozytorium uruchom:
+Przygotuj kwadratowy obraz źródłowy **1024 × 1024 px** w formacie PNG,
+JPEG lub WebP i zapisz go w `artwork/puzzles/`. Skrypt zapisuje gotowe
+puzzle w formacie WebP z jakością 82.
+
+Jeżeli bok obrazu nie dzieli się przez rozmiar siatki, przed uruchomieniem
+skryptu przytnij obraz symetrycznie do największego kwadratu o boku
+podzielnym przez rozmiar siatki. Skrypt wymaga dopasowanych wymiarów.
+
+| Siatka | Obraz do cięcia | Przycięcie z każdej krawędzi | Wymiary puzzla |
+| --- | --- | ---: | --- |
+| 4 × 4 | 1024 × 1024 px | 0 px | 256 × 256 px |
+| 5 × 5 | 1020 × 1020 px | 2 px | 204 × 204 px |
+| 6 × 6 | 1020 × 1020 px | 2 px | 170 × 170 px |
+| 7 × 7 | 1022 × 1022 px | 1 px | 146 × 146 px |
+| 8 × 8 | 1024 × 1024 px | 0 px | 128 × 128 px |
+
+Poniższy przykład dotyczy istniejącej planszy 2 × 2. Polecenia uruchom
+z głównego katalogu repozytorium.
 
 ```powershell
 python -m pip install -r scripts/requirements.txt
-python scripts/split_puzzle_image.py artwork/puzzles/solar-system.jpg solar-system 2
+python scripts/split_puzzle_image.py artwork/puzzles/solar-system.webp solar-system 2
 ```
 
-Skrypt zapisze `piece-0.png` do `piece-3.png` w
-`client/assets/puzzles/solar-system/`. W `client/src/content/boards.ts`
+Skrypt zapisze cztery fragmenty WebP (512 × 512 px, jakość 82), od
+`piece-0.webp` do `piece-3.webp`, w `client/assets/puzzles/solar-system/`.
+W `client/src/content/boards.ts`
 zaimportuj fragmenty na początku pliku:
 
 ```typescript
-import solarTopLeft from '../../assets/puzzles/solar-system/piece-0.png';
-import solarTopRight from '../../assets/puzzles/solar-system/piece-1.png';
-import solarBottomLeft from '../../assets/puzzles/solar-system/piece-2.png';
-import solarBottomRight from '../../assets/puzzles/solar-system/piece-3.png';
+import solarTopLeft from '../../assets/puzzles/solar-system/piece-0.webp';
+import solarTopRight from '../../assets/puzzles/solar-system/piece-1.webp';
+import solarBottomLeft from '../../assets/puzzles/solar-system/piece-2.webp';
+import solarBottomRight from '../../assets/puzzles/solar-system/piece-3.webp';
 ```
 
 W definicji planszy `solar-system` dodaj pole

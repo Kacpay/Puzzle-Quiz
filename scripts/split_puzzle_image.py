@@ -7,7 +7,7 @@ from PIL import Image, ImageOps
 
 
 def split_image(source: Path, grid_size: int, output_dir: Path) -> None:
-    """Zapisuje fragmenty PNG w kolejności pól, od lewej do prawej i od góry do dołu."""
+    """Zapisuje fragmenty WebP w kolejności pól, od lewej do prawej i od góry do dołu."""
     with Image.open(source) as original:
         image = ImageOps.exif_transpose(original)
         width, height = image.size
@@ -22,15 +22,15 @@ def split_image(source: Path, grid_size: int, output_dir: Path) -> None:
         image = image.convert(mode)
         piece_size = width // grid_size
         output_dir.parent.mkdir(parents=True, exist_ok=True)
-        # Najpierw zapisujemy komplet PNG, żeby błąd przetwarzania nie nadpisał istniejących puzzli.
+        # Najpierw zapisujemy komplet fragmentów, żeby błąd przetwarzania nie nadpisał istniejących puzzli.
         with TemporaryDirectory(dir=output_dir.parent) as staging_dir:
             staged_pieces = []
             for piece_id in range(grid_size ** 2):
                 row, column = divmod(piece_id, grid_size)
                 left, top = column * piece_size, row * piece_size
                 piece = image.crop((left, top, left + piece_size, top + piece_size))
-                path = Path(staging_dir) / f"piece-{piece_id}.png"
-                piece.save(path)
+                path = Path(staging_dir) / f"piece-{piece_id}.webp"
+                piece.save(path, quality=82, method=6)
                 staged_pieces.append(path)
 
             output_dir.mkdir(exist_ok=True)

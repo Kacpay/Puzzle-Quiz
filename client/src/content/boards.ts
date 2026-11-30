@@ -1,11 +1,11 @@
-import solarTopLeft from '../../assets/puzzles/solar-system/piece-0.png';
-import solarTopRight from '../../assets/puzzles/solar-system/piece-1.png';
-import solarBottomLeft from '../../assets/puzzles/solar-system/piece-2.png';
-import solarBottomRight from '../../assets/puzzles/solar-system/piece-3.png';
-import egyptTopLeft from '../../assets/puzzles/ancient-egypt/piece-0.png';
-import egyptTopRight from '../../assets/puzzles/ancient-egypt/piece-1.png';
-import egyptBottomLeft from '../../assets/puzzles/ancient-egypt/piece-2.png';
-import egyptBottomRight from '../../assets/puzzles/ancient-egypt/piece-3.png';
+import solarTopLeft from '../../assets/puzzles/solar-system/piece-0.webp';
+import solarTopRight from '../../assets/puzzles/solar-system/piece-1.webp';
+import solarBottomLeft from '../../assets/puzzles/solar-system/piece-2.webp';
+import solarBottomRight from '../../assets/puzzles/solar-system/piece-3.webp';
+import egyptTopLeft from '../../assets/puzzles/ancient-egypt/piece-0.webp';
+import egyptTopRight from '../../assets/puzzles/ancient-egypt/piece-1.webp';
+import egyptBottomLeft from '../../assets/puzzles/ancient-egypt/piece-2.webp';
+import egyptBottomRight from '../../assets/puzzles/ancient-egypt/piece-3.webp';
 import type { Board } from '../models/content';
 
 export const boards: Board[] = [
