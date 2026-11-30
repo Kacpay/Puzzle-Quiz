@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { colors, commonStyles } from '../../config/theme';
 import { authenticate } from '../accountService';
-import { PrimaryButton } from '../../components/PrimaryButton';
+import { EntryButton, entryColors, EntryScreenLayout } from '../components/EntryScreenLayout';
 
 export function AuthScreen() {
+  const router = useRouter();
   const [isRegistering, setIsRegistering] = useState(true);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -45,62 +46,102 @@ export function AuthScreen() {
     }
   };
 
+  // EntryScreenLayout.tsx ustawia tapetę, logo i panel formularza oraz umożliwia przewijanie przy klawiaturze.
   return (
-    <View style={commonStyles.screen}>
-      <Text style={commonStyles.title}>{isRegistering ? 'Utwórz konto' : 'Witaj ponownie'}</Text>
-      <Text style={commonStyles.subtitle}>
-        {isRegistering ? 'Załóż konto, aby synchronizować ukończone plansze i punkty.' : 'Zaloguj się, aby pobrać swój progres.'}
+    <EntryScreenLayout bottomSpacing={isRegistering ? 48 : 60}>
+      <Text accessibilityRole="header" style={styles.title}>
+        {isRegistering ? 'Utwórz konto' : 'Witaj ponownie'}
       </Text>
-      {isRegistering && (
-        <TextInput
-          placeholder="Nazwa użytkownika"
-          placeholderTextColor={colors.muted}
-          style={styles.input}
-          value={displayName}
-          onChangeText={setDisplayName}
-          autoCapitalize="words"
+      <View style={isRegistering && styles.registrationFields}>
+        {isRegistering && (
+          <View>
+            <Text style={styles.label}>Nazwa użytkownika</Text>
+            <TextInput
+              accessibilityLabel="Nazwa użytkownika"
+              style={styles.input}
+              value={displayName}
+              onChangeText={setDisplayName}
+              autoCapitalize="words"
+            />
+          </View>
+        )}
+        <View>
+          <Text style={styles.label}>Adres e-mail</Text>
+          <TextInput
+            accessibilityLabel="Adres e-mail"
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        </View>
+        <View>
+          <Text style={styles.label}>Hasło</Text>
+          <TextInput
+            accessibilityLabel="Hasło"
+            style={styles.input}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
+        </View>
+      </View>
+      <View style={styles.submit}>
+        {errorMessage ? <Text accessibilityLiveRegion="polite" style={styles.error}>{errorMessage}</Text> : null}
+        <EntryButton
+          label={isSubmitting ? 'Łączenie...' : isRegistering ? 'Utwórz konto' : 'Zaloguj się'}
+          disabled={isSubmitting}
+          onPress={() => void submit()}
         />
-      )}
-      <TextInput
-        placeholder="E-mail"
-        placeholderTextColor={colors.muted}
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <TextInput
-        placeholder="Hasło"
-        placeholderTextColor={colors.muted}
-        style={styles.input}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-      {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
-      <PrimaryButton
-        label={isSubmitting ? 'Łączenie...' : isRegistering ? 'Zarejestruj konto' : 'Zaloguj się'}
-        onPress={() => void submit()}
-      />
-      {isSubmitting && <ActivityIndicator color={colors.primary} style={styles.loader} />}
-      <PrimaryButton
-        label={isRegistering ? 'Mam już konto — zaloguj się' : 'Nie mam konta — zarejestruj się'}
-        variant="ghost"
-        onPress={() => {
-          setErrorMessage('');
-          setIsRegistering((current) => !current);
-        }}
-      />
-      <Text style={styles.note}>Treści gry działają offline. Konto synchronizuje progres z backendem.</Text>
-    </View>
+        {isSubmitting && <ActivityIndicator color={entryColors.action} style={styles.loader} />}
+      </View>
+      <View style={styles.links}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.link}
+          onPress={() => {
+            setErrorMessage('');
+            setIsRegistering((current) => !current);
+          }}
+        >
+          <Text style={styles.linkLabel}>
+            {isRegistering ? 'Masz już konto? Zaloguj się' : 'Nie masz konta? Zarejestruj się'}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Powrót do powitania"
+          style={styles.link}
+          onPress={() => router.dismissTo('/')}
+        >
+          <Text style={styles.linkLabel}>‹  Powrót do powitania</Text>
+        </Pressable>
+      </View>
+    </EntryScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  input: { backgroundColor: colors.surface, borderRadius: 12, color: colors.text, marginBottom: 12, padding: 16 },
-  error: { color: colors.danger, marginBottom: 4 },
-  loader: { marginTop: 12 },
-  note: { color: colors.muted, fontSize: 13, marginTop: 18, textAlign: 'center' },
+  title: {
+    color: entryColors.text,
+    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia' }),
+    fontSize: 30,
+    lineHeight: 36,
+    marginBottom: 26,
+  },
+  registrationFields: { gap: 12 },
+  label: { color: entryColors.text, fontSize: 14, lineHeight: 21, marginBottom: 3 },
+  input: {
+    minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14,
+    backgroundColor: entryColors.field, borderColor: entryColors.fieldBorder, borderWidth: 1,
+    color: entryColors.text, fontSize: 14,
+  },
+  submit: { marginTop: 40 },
+  error: { color: entryColors.error, marginBottom: 8 },
+  loader: { marginTop: 8 },
+  links: { marginTop: 9 },
+  link: { minHeight: 36, justifyContent: 'center' },
+  linkLabel: { color: entryColors.muted, fontSize: 13, lineHeight: 18 },
 });

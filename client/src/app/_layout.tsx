@@ -42,7 +42,7 @@ function SessionStack() {
       >
         <Stack.Protected guard={access.entry}>
           <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="auth" options={{ title: 'Twoje konto' }} />
+          <Stack.Screen name="auth" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={access.main}>
           <Stack.Screen name="categories" options={{ title: 'Kategorie' }} />
