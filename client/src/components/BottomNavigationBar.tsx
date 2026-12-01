@@ -1,66 +1,143 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../config/theme';
+import { brassColors, brassStyles, getBrassPalette } from '../config/theme';
 
 export type BottomNavigationSection = 'profile' | 'settings';
-export type BottomNavigationAppearance = 'default' | 'library';
 
 type Props = {
   activeSection?: BottomNavigationSection;
   onSelect: (section: BottomNavigationSection) => void;
-  appearance?: BottomNavigationAppearance;
+  categoryId?: string;
 };
 
 const items = [
-  { section: 'profile', label: 'Profil', icon: '👤' },
-  { section: 'settings', label: 'Ustawienia gry', icon: '⚙' },
+  { section: 'profile', label: 'Profil' },
+  { section: 'settings', label: 'Ustawienia gry' },
 ] as const;
 
-export function BottomNavigationBar({ activeSection, onSelect, appearance = 'default' }: Props) {
-  const isLibrary = appearance === 'library';
+// Każda oś wyznacza parę przeciwległych zębów koła.
+const gearToothAngles = ['0deg', '45deg', '90deg', '135deg'] as const;
+
+function NavigationIcon({ section, color }: { section: BottomNavigationSection; color: string }) {
+  const fill = { backgroundColor: color };
+  return (
+    <View aria-hidden style={styles.icon}>
+      {section === 'profile' ? (
+        <>
+          <View style={[styles.profileHead, fill]} />
+          <View style={[styles.profileShoulders, fill]} />
+        </>
+      ) : (
+        <>
+          {gearToothAngles.map((angle) => (
+            <View key={angle} style={[styles.gearTeeth, { transform: [{ rotate: angle }] }]}>
+              <View style={[styles.gearTooth, fill]} />
+              <View style={[styles.gearTooth, fill]} />
+            </View>
+          ))}
+          <View style={[styles.gearRing, { borderColor: color }]} />
+        </>
+      )}
+    </View>
+  );
+}
+
+export function BottomNavigationBar({ activeSection, onSelect, categoryId }: Props) {
+  const palette = getBrassPalette(categoryId);
 
   return (
-    <View style={[styles.bar, isLibrary && styles.libraryBar]}>
-      {items.map(({ section, label, icon }) => {
-        const selected = section === activeSection;
-        return (
-          <Pressable
-            key={section}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityState={{ selected }}
-            onPress={() => onSelect(section)}
-            style={({ pressed }) => [styles.item, isLibrary && styles.libraryItem, selected && styles.selected, pressed && styles.pressed]}
-          >
-            <Text accessible={false} style={[styles.icon, isLibrary && styles.libraryIcon, selected && styles.activeText]}>{icon}</Text>
-            <Text style={[styles.label, isLibrary && styles.libraryLabel, selected && styles.activeText]}>{label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={styles.bar}>
+      <View style={[styles.frame, brassStyles.frame, { borderColor: palette.frame, borderTopColor: palette.highlight }]}>
+        <LinearGradient
+          pointerEvents="none"
+          colors={palette.surface}
+          style={StyleSheet.absoluteFill}
+        />
+        {items.map(({ section, label }) => {
+          const selected = section === activeSection;
+          return (
+            <Pressable
+              key={section}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              onPress={() => onSelect(section)}
+              style={({ pressed }) => [
+                styles.item,
+                (selected || pressed) && {
+                  backgroundColor: palette.selected,
+                  borderColor: selected ? palette.highlight : palette.frame,
+                },
+                pressed && brassStyles.pressed,
+              ]}
+            >
+              <NavigationIcon section={section} color={palette.highlight} />
+              <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 328,
+    borderRadius: 16,
+    boxShadow: '0px 3px 8px rgba(0, 0, 0, 0.44)',
+  },
+  frame: {
     flexDirection: 'row',
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingHorizontal: 8,
+    borderRadius: 16,
+    padding: 3,
+    gap: 4,
+  },
+  item: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 6,
     paddingVertical: 4,
-    gap: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, minHeight: 48 },
-  libraryBar: {
-    alignSelf: 'center', width: '100%', maxWidth: 328, borderRadius: 14,
-    borderTopWidth: 0, backgroundColor: 'rgba(60, 58, 42, 0.94)', paddingHorizontal: 4, paddingVertical: 2, gap: 4,
+  icon: {
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  libraryItem: { flexDirection: 'row', gap: 6, paddingHorizontal: 4 },
-  libraryIcon: { color: '#FCFAF4', fontSize: 18 },
-  libraryLabel: { color: '#FCFAF4', marginTop: 0, textAlign: 'center' },
-  selected: { backgroundColor: colors.background },
-  pressed: { opacity: 0.7 },
-  icon: { color: colors.muted, fontSize: 20 },
-  label: { color: colors.muted, fontSize: 12, fontWeight: '700', marginTop: 2, textAlign: 'center' },
-  activeText: { color: colors.primary },
+  profileHead: { width: 7, height: 8, borderRadius: 4 },
+  profileShoulders: {
+    width: 15,
+    height: 7,
+    marginTop: 1,
+    borderTopLeftRadius: 7,
+    borderTopRightRadius: 7,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
+  },
+  gearTeeth: {
+    position: 'absolute',
+    height: 18,
+    justifyContent: 'space-between',
+  },
+  gearTooth: { width: 4, height: 4, borderRadius: 1 },
+  gearRing: { width: 14, height: 14, borderRadius: 7, borderWidth: 4 },
+  label: {
+    flexShrink: 1,
+    color: brassColors.text,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  selectedLabel: { color: brassColors.highlightedText },
 });

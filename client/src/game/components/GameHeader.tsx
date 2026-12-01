@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 
+import { BrassButton } from '../../components/BrassButton';
 import { colors } from '../../config/theme';
 import type { GameTheme } from '../gameTheme';
 
@@ -15,14 +16,14 @@ type Props = {
 export function GameHeader({ title, score, attemptsLeft, theme, onBack }: Props) {
   return (
     <View style={styles.header}>
-      <Pressable
-        accessibilityRole="button"
+      <BrassButton
         accessibilityLabel="Wstecz"
         onPress={onBack}
-        style={[styles.back, { borderColor: theme.border, backgroundColor: theme.control }]}
+        palette={theme.buttons}
+        style={styles.back}
       >
-        <Text style={[styles.arrow, { color: theme.accent }]}>‹</Text>
-      </Pressable>
+        <Text style={[styles.arrow, { color: theme.buttons.highlight }]}>‹</Text>
+      </BrassButton>
       <View style={styles.details}>
         <Text accessibilityRole="header" style={styles.title} numberOfLines={2}>{title}</Text>
         {score !== undefined && attemptsLeft !== undefined && (
@@ -60,7 +61,7 @@ function GameCounter({ label, value, color }: { label: string; value: number; co
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  back: { width: 44, minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   arrow: { fontSize: 30, lineHeight: 34 },
   details: { flex: 1, gap: 3 },
   title: { color: colors.text, fontSize: 20, fontWeight: '800' },

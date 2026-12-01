@@ -3,17 +3,16 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors } from '../config/theme';
 import type { ScreenBackgroundConfig } from '../config/screenBackgrounds';
-import { BottomNavigationBar, type BottomNavigationAppearance, type BottomNavigationSection } from './BottomNavigationBar';
+import { BottomNavigationBar, type BottomNavigationSection } from './BottomNavigationBar';
 import { ScreenBackground } from './ScreenBackground';
 
 export function BottomNavigationLayout({
-  children, activeSection, background, barAppearance,
+  children, activeSection, background, categoryId,
 }: PropsWithChildren<{
   activeSection?: BottomNavigationSection;
   background: ScreenBackgroundConfig;
-  barAppearance?: BottomNavigationAppearance;
+  categoryId?: string;
 }>) {
   const router = useRouter();
 
@@ -28,8 +27,8 @@ export function BottomNavigationLayout({
     <View style={styles.screen}>
       <ScreenBackground background={background} />
       <View style={styles.screen}>{children}</View>
-      <SafeAreaView edges={['bottom', 'left', 'right']} style={barAppearance === 'library' ? styles.libraryBar : styles.bar}>
-        <BottomNavigationBar activeSection={activeSection} onSelect={openSection} appearance={barAppearance} />
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.bar}>
+        <BottomNavigationBar activeSection={activeSection} onSelect={openSection} categoryId={categoryId} />
       </SafeAreaView>
     </View>
   );
@@ -37,6 +36,5 @@ export function BottomNavigationLayout({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  bar: { backgroundColor: colors.surface },
-  libraryBar: { paddingHorizontal: 28, paddingTop: 4, paddingBottom: 8 },
+  bar: { paddingHorizontal: 28, paddingTop: 4, paddingBottom: 8 },
 });

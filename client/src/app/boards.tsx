@@ -10,7 +10,7 @@ export default function BoardsRoute() {
   const category = contentCatalog.getCategoryById(categoryId);
 
   return (
-    <BottomNavigationLayout background={getCategoryBackground(category?.id)}>
+    <BottomNavigationLayout background={getCategoryBackground(category?.id)} categoryId={category?.id}>
       <BoardsScreen category={category} />
     </BottomNavigationLayout>
   );

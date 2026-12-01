@@ -1,31 +1,40 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors } from '../config/theme';
+import { brassColors, type BrassPalette } from '../config/theme';
+import { BrassButton } from './BrassButton';
 
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: 'primary' | 'secondary';
+  palette?: BrassPalette;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
-export function PrimaryButton({ label, onPress, variant = 'primary' }: Props) {
+export function PrimaryButton({ label, onPress, variant = 'primary', palette, disabled, style }: Props) {
+  const emphasized = variant === 'primary';
   return (
-    <Pressable onPress={onPress} style={[styles.button, styles[variant]]}>
-      <Text style={[styles.label, variant === 'ghost' && styles.ghostLabel]}>{label}</Text>
-    </Pressable>
+    <BrassButton
+      onPress={onPress}
+      palette={palette}
+      emphasized={emphasized}
+      disabled={disabled}
+      style={[styles.button, style, disabled && styles.disabled]}
+    >
+      <Text style={[styles.label, emphasized && styles.emphasizedLabel]}>{label}</Text>
+    </BrassButton>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
-    borderRadius: 12,
+    justifyContent: 'center',
     marginTop: 10,
     padding: 15,
   },
-  primary: { backgroundColor: colors.primary },
-  secondary: { backgroundColor: colors.secondary },
-  ghost: { borderColor: colors.border, borderWidth: 1 },
-  label: { color: colors.background, fontSize: 16, fontWeight: '800' },
-  ghostLabel: { color: colors.text },
+  disabled: { opacity: 0.85 },
+  label: { color: brassColors.text, fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  emphasizedLabel: { color: brassColors.highlightedText },
 });

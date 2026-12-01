@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { brassStyles, getBrassPalette, libraryColors } from '../../config/theme';
 import { authenticate } from '../accountService';
-import { EntryButton, entryColors, EntryScreenLayout } from '../components/EntryScreenLayout';
+import { EntryButton, EntryScreenLayout } from '../components/EntryScreenLayout';
 import { useEnterGuest } from '../useEnterGuest';
+
+const brassPalette = getBrassPalette();
 
 export function AuthScreen() {
   const openCategoriesAsGuest = useEnterGuest();
@@ -48,45 +51,32 @@ export function AuthScreen() {
 
   // EntryScreenLayout.tsx ustawia logo i panel formularza oraz umożliwia przewijanie przy klawiaturze.
   return (
-    <EntryScreenLayout bottomSpacing={isRegistering ? 48 : 60}>
-      <Text accessibilityRole="header" style={styles.title}>
-        {isRegistering ? 'Utwórz konto' : 'Witaj ponownie'}
-      </Text>
+    <EntryScreenLayout
+      bottomSpacing={isRegistering ? 48 : 60}
+      heading={
+        <Text accessibilityRole="header" style={styles.title}>
+          {isRegistering ? 'Utwórz konto' : 'Witaj ponownie'}
+        </Text>
+      }
+    >
       <View style={isRegistering && styles.registrationFields}>
         {isRegistering && (
-          <View>
-            <Text style={styles.label}>Nazwa użytkownika</Text>
-            <TextInput
-              accessibilityLabel="Nazwa użytkownika"
-              style={styles.input}
-              value={displayName}
-              onChangeText={setDisplayName}
-              autoCapitalize="words"
-            />
-          </View>
+          <AuthField
+            label="Nazwa użytkownika"
+            value={displayName}
+            onChangeText={setDisplayName}
+            autoCapitalize="words"
+          />
         )}
-        <View>
-          <Text style={styles.label}>Adres e-mail</Text>
-          <TextInput
-            accessibilityLabel="Adres e-mail"
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
-        <View>
-          <Text style={styles.label}>Hasło</Text>
-          <TextInput
-            accessibilityLabel="Hasło"
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
-        </View>
+        <AuthField
+          label="Adres e-mail"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <AuthField label="Hasło" value={password} onChangeText={setPassword} secureTextEntry />
       </View>
       <View style={styles.submit}>
         {errorMessage ? <Text accessibilityLiveRegion="polite" style={styles.error}>{errorMessage}</Text> : null}
@@ -95,7 +85,7 @@ export function AuthScreen() {
           disabled={isSubmitting}
           onPress={() => void submit()}
         />
-        {isSubmitting && <ActivityIndicator color={entryColors.action} style={styles.loader} />}
+        {isSubmitting && <ActivityIndicator color={libraryColors.action} style={styles.loader} />}
       </View>
       <View style={styles.links}>
         <Pressable
@@ -123,25 +113,36 @@ export function AuthScreen() {
   );
 }
 
+function AuthField({ label, ...inputProps }: TextInputProps & { label: string }) {
+  return (
+    <View>
+      <Text style={styles.label}>{label}</Text>
+      <View style={[brassStyles.frame, styles.fieldFrame]}>
+        <TextInput {...inputProps} accessibilityLabel={label} underlineColorAndroid="transparent" style={styles.input} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   title: {
-    color: entryColors.text,
+    color: libraryColors.text,
     fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia' }),
     fontSize: 30,
     lineHeight: 36,
     marginBottom: 26,
   },
   registrationFields: { gap: 12 },
-  label: { color: entryColors.text, fontSize: 14, lineHeight: 21, marginBottom: 3 },
-  input: {
-    minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14,
-    backgroundColor: entryColors.field, borderColor: entryColors.fieldBorder, borderWidth: 1,
-    color: entryColors.text, fontSize: 14,
+  label: { color: libraryColors.text, fontSize: 14, lineHeight: 21, marginBottom: 3 },
+  fieldFrame: {
+    borderRadius: 14, backgroundColor: libraryColors.field,
+    borderColor: brassPalette.frame, borderTopColor: brassPalette.highlight,
   },
+  input: { minHeight: 46, paddingHorizontal: 14, paddingVertical: 10, color: libraryColors.text, fontSize: 14 },
   submit: { marginTop: 40 },
-  error: { color: entryColors.error, marginBottom: 8 },
+  error: { color: libraryColors.error, marginBottom: 8 },
   loader: { marginTop: 8 },
   links: { marginTop: 9 },
   link: { minHeight: 36, justifyContent: 'center' },
-  linkLabel: { color: entryColors.muted, fontSize: 13, lineHeight: 18 },
+  linkLabel: { color: libraryColors.muted, fontSize: 13, lineHeight: 18 },
 });

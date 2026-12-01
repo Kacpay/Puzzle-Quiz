@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CommonActions, useNavigation } from 'expo-router/react-navigation';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { colors, commonStyles } from '../../config/theme';
+import { commonStyles, libraryColors, libraryStyles } from '../../config/theme';
 import type { LocalProgress } from '../../models/progress';
 import type { ProfileResponse } from '../../services/api/client';
 import { loadAccountProgress, loadLocalProgress, signOut } from '../accountService';
@@ -64,22 +64,22 @@ function ProfileView() {
 
   return (
     <View style={commonStyles.screenContent}>
-      <Text style={commonStyles.title}>Profil gracza</Text>
-      <Text style={commonStyles.subtitle}>
+      <Text style={[commonStyles.title, libraryStyles.text]}>Profil gracza</Text>
+      <Text style={[commonStyles.subtitle, libraryStyles.muted]}>
         {session ? 'Progres jest połączony z Twoim kontem.' : 'Tryb gościa zapisuje progres lokalnie na tym urządzeniu.'}
       </Text>
-      {isLoading && <ActivityIndicator color={colors.primary} />}
-      {errorMessage ? <Text style={{ color: colors.danger, marginBottom: 12 }}>{errorMessage}</Text> : null}
-      <View style={commonStyles.card}>
-        <Text style={{ color: colors.text, fontSize: 19, fontWeight: '800' }}>{profile?.display_name ?? (session ? 'Konto' : 'Gość')}</Text>
-        {profile?.email ? <Text style={{ color: colors.muted, marginTop: 4 }}>{profile.email}</Text> : null}
-        <Text style={{ color: colors.muted, marginTop: 8 }}>Ukończone plansze: {progress.completedBoards.length}</Text>
-        <Text style={{ color: colors.muted, marginTop: 4 }}>Punkty: {totalPoints}</Text>
+      {isLoading && <ActivityIndicator color={libraryColors.action} />}
+      {errorMessage ? <Text style={{ color: libraryColors.error, marginBottom: 12 }}>{errorMessage}</Text> : null}
+      <View style={[commonStyles.card, libraryStyles.cardFill, libraryStyles.cardFrame]}>
+        <Text style={[libraryStyles.text, { fontSize: 19, fontWeight: '800' }]}>{profile?.display_name ?? (session ? 'Konto' : 'Gość')}</Text>
+        {profile?.email ? <Text style={[libraryStyles.muted, { marginTop: 4 }]}>{profile.email}</Text> : null}
+        <Text style={[libraryStyles.muted, { marginTop: 8 }]}>Ukończone plansze: {progress.completedBoards.length}</Text>
+        <Text style={[libraryStyles.muted, { marginTop: 4 }]}>Punkty: {totalPoints}</Text>
       </View>
       {session && (
         <PrimaryButton
           label="Wyloguj"
-          variant="ghost"
+          variant="secondary"
           onPress={() => {
             if (isSigningOut) return;
             setIsSigningOut(true);
@@ -91,7 +91,7 @@ function ProfileView() {
         />
       )}
       {isGuest && (
-        <PrimaryButton label="Zakończ tryb gościa" variant="ghost" onPress={returnToWelcome} />
+        <PrimaryButton label="Zakończ tryb gościa" variant="secondary" onPress={returnToWelcome} />
       )}
     </View>
   );

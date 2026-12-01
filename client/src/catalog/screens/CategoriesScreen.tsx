@@ -5,7 +5,8 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import puzzleQuizLogo from '../../../assets/puzzlequiz-logo.png';
-import { colors, commonStyles } from '../../config/theme';
+import { BrassButton } from '../../components/BrassButton';
+import { brassColors, commonStyles, libraryColors } from '../../config/theme';
 import { contentCatalog } from '../../content/catalog';
 
 const columnCount = 2;
@@ -24,8 +25,8 @@ export function CategoriesScreen() {
     <SafeAreaView edges={['top', 'left', 'right']} style={[commonStyles.screenContent, styles.screen]}>
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(38, 23, 16, 0.62)', 'rgba(38, 23, 16, 0.32)', 'rgba(38, 23, 16, 0)']}
-        locations={[0, 0.62, 1]}
+        colors={libraryColors.headingGradient}
+        locations={libraryColors.headingGradientLocations}
         style={[styles.headingBackdrop, { height: listLayout.top }]}
       />
       <View style={styles.heading}>
@@ -38,42 +39,48 @@ export function CategoriesScreen() {
         />
         <Text accessibilityRole="header" style={styles.title}>Wybierz kategorię</Text>
       </View>
-      <FlatList
+      <View
         style={styles.tilesPanel}
-        contentContainerStyle={styles.tilesContent}
         onLayout={({ nativeEvent: { layout: { width, y } } }) => setListLayout({ width, top: y })}
-        numColumns={columnCount}
-        columnWrapperStyle={[styles.row, { width: rowWidth }]}
-        data={contentCatalog.getCategories()}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={item.name}
-            style={({ pressed }) => [
-              !item.tileImage && commonStyles.card,
-              { width: tileWidth },
-              pressed && styles.pressed,
-            ]}
-            onPress={() => router.push({ pathname: '/boards', params: { categoryId: item.id } })}
-          >
-            {item.tileImage ? (
-              <Image
-                accessible={false}
-                source={item.tileImage}
-                resizeMode="contain"
-                style={{ width: tileWidth, height: tileWidth * 3 / 4 }}
-              />
+      >
+        <LinearGradient
+          pointerEvents="none"
+          colors={libraryColors.categoryListGradient}
+          style={StyleSheet.absoluteFill}
+        />
+        <FlatList
+          contentContainerStyle={styles.tilesContent}
+          numColumns={columnCount}
+          columnWrapperStyle={[styles.row, { width: rowWidth }]}
+          data={contentCatalog.getCategories()}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => {
+            const openCategory = () => router.push({ pathname: '/boards', params: { categoryId: item.id } });
+            return item.tileImage ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={item.name}
+                style={({ pressed }) => [{ width: tileWidth }, pressed && styles.pressed]}
+                onPress={openCategory}
+              >
+                <Image
+                  accessible={false}
+                  source={item.tileImage}
+                  resizeMode="contain"
+                  style={{ width: tileWidth, height: tileWidth * 3 / 4 }}
+                />
+              </Pressable>
             ) : (
-              <>
+              <BrassButton accessibilityLabel={item.name} style={[styles.tile, { width: tileWidth }]} onPress={openCategory}>
                 <Text style={{ fontSize: 32 }}>{item.icon}</Text>
-                <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 8 }}>{item.name}</Text>
-                <Text style={{ color: colors.muted, marginTop: 5 }}>{item.description}</Text>
-              </>
-            )}
-          </Pressable>
-        )}
-      />
+                <Text style={styles.tileTitle}>{item.name}</Text>
+                <Text style={styles.tileDescription}>{item.description}</Text>
+              </BrassButton>
+            );
+          }}
+        />
+        <View pointerEvents="none" style={styles.tilesHighlight} />
+      </View>
     </SafeAreaView>
   );
 }
@@ -84,16 +91,25 @@ const styles = StyleSheet.create({
   heading: { alignSelf: 'center', width: '100%', maxWidth: columnCount * maxTileWidth + tileGap, marginBottom: 16 },
   logo: { width: '100%', maxWidth: 216, height: 72, marginLeft: -8, marginBottom: 10 },
   title: {
-    color: '#FCFAF4',
+    color: libraryColors.text,
     fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia' }),
     fontSize: 30,
     lineHeight: 36,
-    textShadowColor: 'rgba(27, 18, 12, 0.9)',
+    textShadowColor: libraryColors.categoryTitleShadow,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
   },
-  tilesPanel: { flex: 1, backgroundColor: 'rgba(43, 28, 20, 0.30)', borderRadius: 16, overflow: 'hidden' },
+  tilesPanel: { flex: 1, borderRadius: 16, overflow: 'hidden' },
+  tilesHighlight: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: libraryColors.categoryListHighlight,
+  },
   tilesContent: { paddingHorizontal: panelInset, paddingTop: panelInset },
   row: { alignSelf: 'center', alignItems: 'stretch', gap: tileGap, marginBottom: tileGap },
+  tile: { borderRadius: 18, marginBottom: 14, padding: 18 },
+  tileTitle: { color: brassColors.highlightedText, fontSize: 18, fontWeight: '800', marginTop: 8 },
+  tileDescription: { color: brassColors.text, marginTop: 5 },
   pressed: { opacity: 0.7 },
 });

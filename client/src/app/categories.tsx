@@ -4,7 +4,7 @@ import { sharedBackground } from '../config/screenBackgrounds';
 
 export default function CategoriesRoute() {
   return (
-    <BottomNavigationLayout background={sharedBackground} barAppearance="library">
+    <BottomNavigationLayout background={sharedBackground}>
       <CategoriesScreen />
     </BottomNavigationLayout>
   );

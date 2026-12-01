@@ -1,35 +1,38 @@
-import type { PropsWithChildren } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import type { PropsWithChildren, ReactNode } from 'react';
 import {
-  Image, KeyboardAvoidingView, Platform, Pressable, ScrollView,
-  StyleSheet, Text, View,
+  Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import puzzleQuizLogo from '../../../assets/puzzlequiz-logo.png';
+import { PrimaryButton } from '../../components/PrimaryButton';
 import { ScreenBackground } from '../../components/ScreenBackground';
 import { libraryBackground } from '../../config/screenBackgrounds';
+import { getBrassPalette, libraryColors } from '../../config/theme';
 
-export const entryColors = {
-  text: '#FCFAF4',
-  muted: '#E5D9C8',
-  ink: '#27251D',
-  action: '#B9C2AC',
-  field: '#302B24',
-  fieldBorder: '#AEA18E',
-  error: '#FFCDC1',
-};
+const brassPalette = getBrassPalette();
+const dividerGradient = [brassPalette.highlight, brassPalette.frame] as const;
 
 export function EntryWallpaper() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <ScreenBackground background={libraryBackground} />
-      <View style={styles.logoBackdrop} />
+      <LinearGradient
+        colors={libraryColors.headingGradient}
+        locations={libraryColors.headingGradientLocations}
+        style={styles.logoBackdrop}
+      />
     </View>
   );
 }
 
-export function EntryScreenLayout({ children, bottomSpacing = 60 }: PropsWithChildren<{ bottomSpacing?: number }>) {
+export function EntryScreenLayout({
+  children, bottomSpacing = 60, heading,
+}: PropsWithChildren<{ bottomSpacing?: number; heading?: ReactNode }>) {
   const insets = useSafeAreaInsets();
+  const horizontalPadding = { paddingLeft: 28 + insets.left, paddingRight: 28 + insets.right };
+  const hasHeading = heading != null;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
@@ -46,13 +49,23 @@ export function EntryScreenLayout({ children, bottomSpacing = 60 }: PropsWithChi
           style={[styles.logo, { marginTop: Math.max(29, insets.top + 5), marginLeft: 14 + insets.left }]}
         />
         <View style={styles.panel}>
+          <LinearGradient pointerEvents="none" colors={dividerGradient} style={styles.panelDivider} />
+          {hasHeading && (
+            <View>
+              <LinearGradient
+                pointerEvents="none"
+                colors={libraryColors.headingGradient}
+                locations={libraryColors.headingGradientLocations}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={[styles.panelContent, styles.panelTopSpacing, horizontalPadding]}>{heading}</View>
+            </View>
+          )}
           <View style={[
             styles.panelContent,
-            {
-              paddingBottom: Math.max(bottomSpacing, insets.bottom + 16),
-              paddingLeft: 28 + insets.left,
-              paddingRight: 28 + insets.right,
-            },
+            !hasHeading && styles.panelTopSpacing,
+            horizontalPadding,
+            { paddingBottom: Math.max(bottomSpacing, insets.bottom + 16) },
           ]}>
             {children}
           </View>
@@ -70,19 +83,26 @@ type EntryButtonProps = {
 };
 
 export function EntryButton({ label, onPress, outlined = false, disabled = false }: EntryButtonProps) {
+  if (outlined) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        disabled={disabled}
+        onPress={onPress}
+        style={({ pressed }) => [styles.button, styles.outlinedButton, (pressed || disabled) && styles.dimmedButton]}
+      >
+        <Text style={styles.outlinedLabel}>{label}</Text>
+      </Pressable>
+    );
+  }
+
   return (
-    <Pressable
-      accessibilityRole="button"
+    <PrimaryButton
+      label={label}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        outlined && styles.outlinedButton,
-        (pressed || disabled) && styles.dimmedButton,
-      ]}
-    >
-      <Text style={[styles.buttonLabel, outlined && styles.outlinedLabel]}>{label}</Text>
-    </Pressable>
+      style={styles.button}
+    />
   );
 }
 
@@ -91,21 +111,21 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'space-between' },
   logoBackdrop: {
     position: 'absolute', top: 0, left: 0, right: 0, height: 180,
-    backgroundColor: 'rgba(38, 23, 16, 0.18)',
   },
   logo: { width: 267, maxWidth: '78%', height: 89, marginBottom: 16 },
   panel: {
-    backgroundColor: 'rgba(43, 28, 20, 0.52)',
-    borderTopColor: 'rgba(188, 151, 96, 0.58)',
-    borderTopWidth: 2,
+    backgroundColor: libraryColors.entryPanel,
   },
-  panelContent: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: 22 },
+  panelDivider: { height: 2 },
+  panelContent: { width: '100%', maxWidth: 480, alignSelf: 'center' },
+  panelTopSpacing: { paddingTop: 22 },
   button: {
-    minHeight: 56, justifyContent: 'center', alignItems: 'center',
-    paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: entryColors.action,
+    minHeight: 56, marginTop: 0, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16,
   },
-  outlinedButton: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#D7C7B4' },
+  outlinedButton: {
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'transparent', borderWidth: 1, borderColor: libraryColors.outline,
+  },
+  outlinedLabel: { color: libraryColors.text, fontSize: 16, fontWeight: '500', textAlign: 'center' },
   dimmedButton: { opacity: 0.85 },
-  buttonLabel: { color: entryColors.ink, fontSize: 16, fontWeight: '500', textAlign: 'center' },
-  outlinedLabel: { color: entryColors.text },
 });

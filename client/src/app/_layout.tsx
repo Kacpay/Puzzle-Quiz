@@ -5,11 +5,15 @@ import { ThemeProvider, useTheme } from 'expo-router/react-navigation';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
-import { colors } from '../config/theme';
+import { colors, libraryColors } from '../config/theme';
 import { SessionProvider, useSession } from '../account/SessionProvider';
 import { EntryWallpaper } from '../account/components/EntryScreenLayout';
 
 const entryScreenOptions = { headerShown: false, contentStyle: { backgroundColor: 'transparent' } };
+const libraryHeaderOptions = {
+  headerStyle: { backgroundColor: libraryColors.header },
+  headerTintColor: libraryColors.text,
+};
 
 export default function RootLayout() {
   return <SessionProvider><SessionStack /></SessionProvider>;
@@ -46,8 +50,8 @@ function SessionStack() {
             <Stack.Screen name="boards" options={{ title: 'Plansze' }} />
             <Stack.Screen name="game/[boardId]" options={{ headerShown: false }} />
             <Stack.Screen name="result" options={{ title: 'Wynik', headerBackVisible: false }} />
-            <Stack.Screen name="profile" options={{ title: 'Profil' }} />
-            <Stack.Screen name="settings" options={{ title: 'Ustawienia gry' }} />
+            <Stack.Screen name="profile" options={{ title: 'Profil', ...libraryHeaderOptions }} />
+            <Stack.Screen name="settings" options={{ title: 'Ustawienia gry', ...libraryHeaderOptions }} />
           </Stack.Protected>
         </Stack>
       </ThemeProvider>
