@@ -7,25 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import puzzleQuizLogo from '../../../assets/puzzlequiz-logo.png';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { ScreenBackground } from '../../components/ScreenBackground';
-import { libraryBackground } from '../../config/screenBackgrounds';
 import { getBrassPalette, libraryColors } from '../../config/theme';
 
 const brassPalette = getBrassPalette();
 const dividerGradient = [brassPalette.highlight, brassPalette.frame] as const;
-
-export function EntryWallpaper() {
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <ScreenBackground background={libraryBackground} />
-      <LinearGradient
-        colors={libraryColors.headingGradient}
-        locations={libraryColors.headingGradientLocations}
-        style={styles.logoBackdrop}
-      />
-    </View>
-  );
-}
 
 export function EntryScreenLayout({
   children, bottomSpacing = 60, heading,
@@ -109,9 +94,6 @@ export function EntryButton({ label, onPress, outlined = false, disabled = false
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flexGrow: 1, justifyContent: 'space-between' },
-  logoBackdrop: {
-    position: 'absolute', top: 0, left: 0, right: 0, height: 180,
-  },
   logo: { width: 267, maxWidth: '78%', height: 89, marginBottom: 16 },
   panel: {
     backgroundColor: libraryColors.entryPanel,

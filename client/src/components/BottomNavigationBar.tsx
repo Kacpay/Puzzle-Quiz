@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { brassColors, brassStyles, getBrassPalette } from '../config/theme';
 
@@ -43,6 +44,52 @@ function NavigationIcon({ section, color }: { section: BottomNavigationSection; 
   );
 }
 
+function NavigationButton({ section, label, selected, iconColor, onPress }: {
+  section: BottomNavigationSection;
+  label: string;
+  selected: boolean;
+  iconColor: string;
+  onPress: () => void;
+}) {
+  const [scale] = useState(() => new Animated.Value(1));
+
+  function animateScale(toValue: number, duration: number) {
+    Animated.timing(scale, {
+      toValue,
+      duration,
+      useNativeDriver: Platform.OS !== 'web',
+      isInteraction: false,
+    }).start();
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      onPressIn={() => animateScale(0.90, 80)}
+      onPressOut={() => animateScale(1, 140)}
+      style={styles.item}
+    >
+      {selected && (
+        <LinearGradient
+          pointerEvents="none"
+          colors={brassColors.bottomNavigationSelectedGradient}
+          style={[
+            styles.selectionGradient,
+            section === 'profile' ? styles.profileGradient : styles.settingsGradient,
+          ]}
+        />
+      )}
+      <Animated.View style={[styles.itemContent, { transform: [{ scale }] }]}>
+        <NavigationIcon section={section} color={iconColor} />
+        <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 export function BottomNavigationBar({ activeSection, onSelect, categoryId }: Props) {
   const palette = getBrassPalette(categoryId);
 
@@ -54,29 +101,16 @@ export function BottomNavigationBar({ activeSection, onSelect, categoryId }: Pro
           colors={palette.surface}
           style={StyleSheet.absoluteFill}
         />
-        {items.map(({ section, label }) => {
-          const selected = section === activeSection;
-          return (
-            <Pressable
-              key={section}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              accessibilityState={{ selected }}
-              onPress={() => onSelect(section)}
-              style={({ pressed }) => [
-                styles.item,
-                (selected || pressed) && {
-                  backgroundColor: palette.selected,
-                  borderColor: selected ? palette.highlight : palette.frame,
-                },
-                pressed && brassStyles.pressed,
-              ]}
-            >
-              <NavigationIcon section={section} color={palette.highlight} />
-              <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
-            </Pressable>
-          );
-        })}
+        {items.map(({ section, label }) => (
+          <NavigationButton
+            key={section}
+            section={section}
+            label={label}
+            selected={section === activeSection}
+            iconColor={palette.highlight}
+            onPress={() => onSelect(section)}
+          />
+        ))}
       </View>
     </View>
   );
@@ -93,21 +127,34 @@ const styles = StyleSheet.create({
   frame: {
     flexDirection: 'row',
     borderRadius: 16,
-    padding: 3,
-    gap: 4,
   },
   item: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    minHeight: 48,
+    minHeight: 54,
     paddingHorizontal: 6,
     paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    overflow: 'hidden',
+  },
+  itemContent: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  selectionGradient: {
+    ...StyleSheet.absoluteFill,
+    overflow: 'hidden',
+  },
+  profileGradient: {
+    borderTopRightRadius: 12,
+    borderBottomRightRadius: 12,
+  },
+  settingsGradient: {
+    borderTopLeftRadius: 12,
+    borderBottomLeftRadius: 12,
   },
   icon: {
     width: 20,

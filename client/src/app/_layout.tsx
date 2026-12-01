@@ -7,9 +7,9 @@ import { StatusBar } from 'expo-status-bar';
 
 import { colors, libraryColors } from '../config/theme';
 import { SessionProvider, useSession } from '../account/SessionProvider';
-import { EntryWallpaper } from '../account/components/EntryScreenLayout';
+import { NavigationBackground } from '../components/NavigationBackground';
 
-const entryScreenOptions = { headerShown: false, contentStyle: { backgroundColor: 'transparent' } };
+const entryScreenOptions = { headerShown: false };
 const libraryHeaderOptions = {
   headerStyle: { backgroundColor: libraryColors.header },
   headerTintColor: libraryColors.text,
@@ -29,8 +29,8 @@ function SessionStack() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="light" />
-      {/* Przezroczysty stos odsłania tę samą tapetę podczas przejścia między ekranami wejściowymi. */}
-      {access.entry && <EntryWallpaper />}
+      {/* Tapeta pozostaje pod stosem podczas animacji i wymiany ekranów. */}
+      <NavigationBackground />
       <ThemeProvider value={stackTheme}>
         <Stack
           initialRouteName={access.entry ? 'index' : 'categories'}
@@ -38,7 +38,7 @@ function SessionStack() {
             headerStyle: { backgroundColor: colors.background },
             headerTintColor: colors.text,
             headerTitleStyle: { fontWeight: '700' },
-            contentStyle: { backgroundColor: colors.background },
+            contentStyle: { backgroundColor: 'transparent' },
           }}
         >
           <Stack.Protected guard={access.entry}>

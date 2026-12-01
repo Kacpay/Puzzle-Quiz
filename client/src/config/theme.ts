@@ -79,6 +79,7 @@ export function getBrassPalette(categoryId?: string): BrassPalette {
 export const brassColors = {
   text: '#F3E6CF',
   highlightedText: '#FFF6E3',
+  bottomNavigationSelectedGradient: ['#847B4C', '#605D40', '#414A36'] as const,
   correct: ['#305638', '#23452E', '#192D1F'] as const,
   incorrect: ['#64363A', '#4D292C', '#341D22'] as const,
 };

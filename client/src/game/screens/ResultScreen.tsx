@@ -2,10 +2,8 @@ import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { colors, commonStyles, getBrassPalette } from '../../config/theme';
-import { getCategoryBackground } from '../../config/screenBackgrounds';
 import { contentCatalog } from '../../content/catalog';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { ScreenBackground } from '../../components/ScreenBackground';
 
 export function ResultScreen() {
   const router = useRouter();
@@ -21,7 +19,6 @@ export function ResultScreen() {
   const score = Number(scoreParam);
   return (
     <View style={[commonStyles.screenContent, { justifyContent: 'center' }]}>
-      <ScreenBackground background={getCategoryBackground(board?.categoryId)} />
       <Text style={{ fontSize: 56, textAlign: 'center' }}>{success ? '🎉' : '💡'}</Text>
       <Text style={[commonStyles.title, { textAlign: 'center' }]}>{success ? 'Plansza ukończona!' : 'Plansza nieukończona'}</Text>
       <Text style={[commonStyles.subtitle, { textAlign: 'center' }]}>
