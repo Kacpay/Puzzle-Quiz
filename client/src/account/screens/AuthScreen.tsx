@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { authenticate } from '../accountService';
 import { EntryButton, entryColors, EntryScreenLayout } from '../components/EntryScreenLayout';
+import { useEnterGuest } from '../useEnterGuest';
 
 export function AuthScreen() {
-  const router = useRouter();
+  const openCategoriesAsGuest = useEnterGuest();
   const [isRegistering, setIsRegistering] = useState(true);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -46,7 +46,7 @@ export function AuthScreen() {
     }
   };
 
-  // EntryScreenLayout.tsx ustawia tapetę, logo i panel formularza oraz umożliwia przewijanie przy klawiaturze.
+  // EntryScreenLayout.tsx ustawia logo i panel formularza oraz umożliwia przewijanie przy klawiaturze.
   return (
     <EntryScreenLayout bottomSpacing={isRegistering ? 48 : 60}>
       <Text accessibilityRole="header" style={styles.title}>
@@ -111,12 +111,12 @@ export function AuthScreen() {
           </Text>
         </Pressable>
         <Pressable
-          accessibilityRole="link"
-          accessibilityLabel="Powrót do powitania"
+          accessibilityRole="button"
+          disabled={isSubmitting}
           style={styles.link}
-          onPress={() => router.dismissTo('/')}
+          onPress={openCategoriesAsGuest}
         >
-          <Text style={styles.linkLabel}>‹  Powrót do powitania</Text>
+          <Text style={styles.linkLabel}>Kontynuuj jako gość</Text>
         </Pressable>
       </View>
     </EntryScreenLayout>

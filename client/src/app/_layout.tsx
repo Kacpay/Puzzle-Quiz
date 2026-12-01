@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
 import { startProgressSync } from '../progress/autoSync';
-import { Stack, usePathname, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
+import { ThemeProvider, useTheme } from 'expo-router/react-navigation';
 import { View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import { colors } from '../config/theme';
 import { SessionProvider, useSession } from '../account/SessionProvider';
-import { BottomNavigationBar, type BottomNavigationSection } from '../components/BottomNavigationBar';
+import { EntryWallpaper } from '../account/components/EntryScreenLayout';
+
+const entryScreenOptions = { headerShown: false, contentStyle: { backgroundColor: 'transparent' } };
 
 export default function RootLayout() {
   return <SessionProvider><SessionStack /></SessionProvider>;
@@ -16,48 +18,39 @@ export default function RootLayout() {
 function SessionStack() {
   // Uprawnienia z SessionProvider sterują dostępem do stosu wejściowego i głównego.
   const { access } = useSession();
-  const pathname = usePathname();
-  const router = useRouter();
-  const section = pathname === '/profile' ? 'profile' : pathname === '/settings' ? 'settings' : undefined;
-  const showBar = access.main && ['/categories', '/boards', '/profile', '/settings'].includes(pathname);
-
-  function openSection(next: BottomNavigationSection) {
-    if (next === section) return;
-    if (section) router.replace(`/${next}`);
-    else router.navigate(`/${next}`);
-  }
+  const theme = useTheme();
+  const stackTheme = { ...theme, colors: { ...theme.colors, background: 'transparent' } };
 
   useEffect(() => startProgressSync(), []);
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="light" />
-      <Stack
-        initialRouteName={access.entry ? 'index' : 'categories'}
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.text,
-          headerTitleStyle: { fontWeight: '700' },
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      >
-        <Stack.Protected guard={access.entry}>
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="auth" options={{ headerShown: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={access.main}>
-          <Stack.Screen name="categories" options={{ title: 'Kategorie' }} />
-          <Stack.Screen name="boards" options={{ title: 'Plansze' }} />
-          <Stack.Screen name="game/[boardId]" options={{ headerShown: false }} />
-          <Stack.Screen name="result" options={{ title: 'Wynik', headerBackVisible: false }} />
-          <Stack.Screen name="profile" options={{ title: 'Profil' }} />
-          <Stack.Screen name="settings" options={{ title: 'Ustawienia gry' }} />
-        </Stack.Protected>
-      </Stack>
-      {showBar && (
-        <SafeAreaView edges={['bottom', 'left', 'right']} style={{ backgroundColor: colors.surface }}>
-          <BottomNavigationBar activeSection={section} onSelect={openSection} />
-        </SafeAreaView>
-      )}
+      {/* Przezroczysty stos odsłania tę samą tapetę podczas przejścia między ekranami wejściowymi. */}
+      {access.entry && <EntryWallpaper />}
+      <ThemeProvider value={stackTheme}>
+        <Stack
+          initialRouteName={access.entry ? 'index' : 'categories'}
+          screenOptions={{
+            headerStyle: { backgroundColor: colors.background },
+            headerTintColor: colors.text,
+            headerTitleStyle: { fontWeight: '700' },
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        >
+          <Stack.Protected guard={access.entry}>
+            <Stack.Screen name="index" options={entryScreenOptions} />
+            <Stack.Screen name="auth" options={entryScreenOptions} />
+          </Stack.Protected>
+          <Stack.Protected guard={access.main}>
+            <Stack.Screen name="categories" options={{ title: 'Kategorie', headerShown: false }} />
+            <Stack.Screen name="boards" options={{ title: 'Plansze' }} />
+            <Stack.Screen name="game/[boardId]" options={{ headerShown: false }} />
+            <Stack.Screen name="result" options={{ title: 'Wynik', headerBackVisible: false }} />
+            <Stack.Screen name="profile" options={{ title: 'Profil' }} />
+            <Stack.Screen name="settings" options={{ title: 'Ustawienia gry' }} />
+          </Stack.Protected>
+        </Stack>
+      </ThemeProvider>
     </View>
   );
 }

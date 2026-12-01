@@ -5,11 +5,13 @@ import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '../../account/SessionProvider';
+import { getCategoryBackground } from '../../config/screenBackgrounds';
 import { colors, commonStyles } from '../../config/theme';
 import {
   answerFeedbackMs, puzzlePlacementFeedbackMs, successBoardCenter, successPresentationMs, successTransitionMs,
 } from '../../config/gameConfig';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { ScreenBackground } from '../../components/ScreenBackground';
 import { ActivityPanel } from '../components/ActivityPanel';
 import { GameHeader } from '../components/GameHeader';
 import { PuzzleBoard } from '../components/PuzzleBoard';
@@ -145,7 +147,8 @@ function GameView({ boardId }: { boardId: string }) {
   const pieceImages = board?.pieceImages;
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+    <SafeAreaView style={styles.safeArea}>
+      <ScreenBackground background={getCategoryBackground(board?.categoryId)} />
       <View
         ref={drag.rootRef}
         collapsable={false}

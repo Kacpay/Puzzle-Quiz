@@ -32,6 +32,7 @@ export type Category = {
   name: string;
   description: string;
   icon: string;
+  tileImage?: ImageRequireSource;
 };
 
 export type Achievement = {

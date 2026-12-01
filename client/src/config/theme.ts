@@ -11,11 +11,13 @@ export const colors = {
   border: '#30415D',
 };
 
+const screenContent = { flex: 1, padding: 24 };
+
 export const commonStyles = StyleSheet.create({
+  screenContent,
   screen: {
-    flex: 1,
+    ...screenContent,
     backgroundColor: colors.background,
-    padding: 24,
   },
   title: {
     color: colors.text,

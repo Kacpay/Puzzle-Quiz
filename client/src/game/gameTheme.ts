@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
 
 export type GameTheme = {
-  background: string;
   glass: string;
   control: string;
   border: string;
@@ -13,7 +12,6 @@ export type GameTheme = {
 };
 
 const science: GameTheme = {
-  background: '#101C2C',
   glass: 'rgba(34, 55, 71, 0.78)',
   control: '#1F3443',
   border: '#54758A',
@@ -25,7 +23,6 @@ const science: GameTheme = {
 };
 
 const history: GameTheme = {
-  background: '#24261E',
   glass: 'rgba(66, 64, 47, 0.78)',
   control: '#38382B',
   border: '#7C795C',

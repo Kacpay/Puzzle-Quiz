@@ -31,5 +31,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
 export function useSession() {
   const state = useContext(SessionContext);
   if (!state) throw new Error('useSession requires SessionProvider.');
-  return { ...state, access: sessionRouteAccess(state), enterGuest: sessionNavigation.enterGuest };
+  return {
+    ...state,
+    access: sessionRouteAccess(state),
+    enterGuest: sessionNavigation.enterGuest,
+    leaveGuest: sessionNavigation.leaveGuest,
+  };
 }

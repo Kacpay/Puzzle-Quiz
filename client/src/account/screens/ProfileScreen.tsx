@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CommonActions, useNavigation } from 'expo-router/react-navigation';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { colors, commonStyles } from '../../config/theme';
 import type { LocalProgress } from '../../models/progress';
@@ -13,7 +14,8 @@ export function ProfileScreen() {
 }
 
 function ProfileView() {
-  const { session } = useSession();
+  const { session, isGuest, leaveGuest } = useSession();
+  const navigation = useNavigation();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [progress, setProgress] = useState<LocalProgress>({ completedBoards: [], pointsEntries: [] });
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
@@ -54,8 +56,14 @@ function ProfileView() {
 
   const totalPoints = progress.pointsEntries.reduce((sum, entry) => sum + entry.points, 0);
 
+  function returnToWelcome() {
+    // Reset usuwa formularz z historii również po wejściu jako gość z logowania lub rejestracji.
+    navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'index' }] }));
+    leaveGuest();
+  }
+
   return (
-    <View style={commonStyles.screen}>
+    <View style={commonStyles.screenContent}>
       <Text style={commonStyles.title}>Profil gracza</Text>
       <Text style={commonStyles.subtitle}>
         {session ? 'Progres jest połączony z Twoim kontem.' : 'Tryb gościa zapisuje progres lokalnie na tym urządzeniu.'}
@@ -81,6 +89,9 @@ function ProfileView() {
             });
           }}
         />
+      )}
+      {isGuest && (
+        <PrimaryButton label="Zakończ tryb gościa" variant="ghost" onPress={returnToWelcome} />
       )}
     </View>
   );

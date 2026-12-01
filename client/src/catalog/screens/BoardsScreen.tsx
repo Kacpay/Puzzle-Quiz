@@ -1,22 +1,22 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 
 import { colors, commonStyles } from '../../config/theme';
 import { contentCatalog } from '../../content/catalog';
+import type { Category } from '../../models/content';
 
-export function BoardsScreen() {
+export function BoardsScreen({ category }: { category: Category | undefined }) {
   const router = useRouter();
-  const { categoryId } = useLocalSearchParams<{ categoryId: string }>();
-  const category = contentCatalog.getCategories().find((item) => item.id === categoryId);
   const categoryBoards = category ? contentCatalog.getBoardsByCategoryId(category.id) : [];
 
   return (
-    <View style={commonStyles.screen}>
+    <View style={commonStyles.screenContent}>
       <FlatList
         style={{ flex: 1 }}
         numColumns={2}
         columnWrapperStyle={styles.row}
         ListHeaderComponent={<Text style={commonStyles.subtitle}>{category?.description ?? 'Nie znaleziono kategorii.'}</Text>}
+        ListEmptyComponent={category ? <Text style={commonStyles.subtitle}>W tej kategorii nie ma jeszcze plansz.</Text> : null}
         data={categoryBoards}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (

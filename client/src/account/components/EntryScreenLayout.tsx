@@ -1,12 +1,13 @@
 import type { PropsWithChildren } from 'react';
 import {
-  Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView,
+  Image, KeyboardAvoidingView, Platform, Pressable, ScrollView,
   StyleSheet, Text, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import puzzleQuizLogo from '../../../assets/puzzlequiz-logo.png';
-import libraryWallpaper from '../../../assets/puzzlequiz-tapeta-logowania.webp';
+import { ScreenBackground } from '../../components/ScreenBackground';
+import { libraryBackground } from '../../config/screenBackgrounds';
 
 export const entryColors = {
   text: '#FCFAF4',
@@ -18,40 +19,46 @@ export const entryColors = {
   error: '#FFCDC1',
 };
 
+export function EntryWallpaper() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <ScreenBackground background={libraryBackground} />
+      <View style={styles.logoBackdrop} />
+    </View>
+  );
+}
+
 export function EntryScreenLayout({ children, bottomSpacing = 60 }: PropsWithChildren<{ bottomSpacing?: number }>) {
   const insets = useSafeAreaInsets();
 
   return (
-    <ImageBackground source={libraryWallpaper} resizeMode="cover" style={styles.screen}>
-      <View pointerEvents="none" style={styles.logoBackdrop} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          contentInsetAdjustmentBehavior="never"
-          keyboardShouldPersistTaps="handled"
-        >
-          <Image
-            source={puzzleQuizLogo}
-            resizeMode="contain"
-            accessibilityLabel="PuzzleQuiz"
-            accessible
-            style={[styles.logo, { marginTop: Math.max(29, insets.top + 5), marginLeft: 14 + insets.left }]}
-          />
-          <View style={styles.panel}>
-            <View style={[
-              styles.panelContent,
-              {
-                paddingBottom: Math.max(bottomSpacing, insets.bottom + 16),
-                paddingLeft: 28 + insets.left,
-                paddingRight: 28 + insets.right,
-              },
-            ]}>
-              {children}
-            </View>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="never"
+        keyboardShouldPersistTaps="handled"
+      >
+        <Image
+          source={puzzleQuizLogo}
+          resizeMode="contain"
+          accessibilityLabel="PuzzleQuiz"
+          accessible
+          style={[styles.logo, { marginTop: Math.max(29, insets.top + 5), marginLeft: 14 + insets.left }]}
+        />
+        <View style={styles.panel}>
+          <View style={[
+            styles.panelContent,
+            {
+              paddingBottom: Math.max(bottomSpacing, insets.bottom + 16),
+              paddingLeft: 28 + insets.left,
+              paddingRight: 28 + insets.right,
+            },
+          ]}>
+            {children}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </ImageBackground>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

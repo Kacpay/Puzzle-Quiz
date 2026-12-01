@@ -4,7 +4,7 @@ import { colors, commonStyles } from '../../config/theme';
 
 export function SettingsScreen() {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 24 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24 }}>
       <Text style={commonStyles.title}>Ustawienia gry</Text>
       <View style={commonStyles.card}>
         <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 24 }}>
