@@ -6,6 +6,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import puzzleQuizLogo from '../../../assets/puzzlequiz-logo.png';
+import { FocusedScreenContent } from '../../components/FocusedScreenContent';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { getBrassPalette, libraryColors } from '../../config/theme';
 
@@ -20,43 +21,45 @@ export function EntryScreenLayout({
   const hasHeading = heading != null;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="never"
-        keyboardShouldPersistTaps="handled"
-      >
-        <Image
-          source={puzzleQuizLogo}
-          resizeMode="contain"
-          accessibilityLabel="PuzzleQuiz"
-          accessible
-          style={[styles.logo, { marginTop: Math.max(29, insets.top + 5), marginLeft: 14 + insets.left }]}
-        />
-        <View style={styles.panel}>
-          <LinearGradient pointerEvents="none" colors={dividerGradient} style={styles.panelDivider} />
-          {hasHeading && (
-            <View>
-              <LinearGradient
-                pointerEvents="none"
-                colors={libraryColors.headingGradient}
-                locations={libraryColors.headingGradientLocations}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={[styles.panelContent, styles.panelTopSpacing, horizontalPadding]}>{heading}</View>
+    <FocusedScreenContent>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="never"
+          keyboardShouldPersistTaps="handled"
+        >
+          <Image
+            source={puzzleQuizLogo}
+            resizeMode="contain"
+            accessibilityLabel="PuzzleQuiz"
+            accessible
+            style={[styles.logo, { marginTop: Math.max(29, insets.top + 5), marginLeft: 14 + insets.left }]}
+          />
+          <View style={styles.panel}>
+            <LinearGradient pointerEvents="none" colors={dividerGradient} style={styles.panelDivider} />
+            {hasHeading && (
+              <View>
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={libraryColors.headingGradient}
+                  locations={libraryColors.headingGradientLocations}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={[styles.panelContent, styles.panelTopSpacing, horizontalPadding]}>{heading}</View>
+              </View>
+            )}
+            <View style={[
+              styles.panelContent,
+              !hasHeading && styles.panelTopSpacing,
+              horizontalPadding,
+              { paddingBottom: Math.max(bottomSpacing, insets.bottom + 16) },
+            ]}>
+              {children}
             </View>
-          )}
-          <View style={[
-            styles.panelContent,
-            !hasHeading && styles.panelTopSpacing,
-            horizontalPadding,
-            { paddingBottom: Math.max(bottomSpacing, insets.bottom + 16) },
-          ]}>
-            {children}
           </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </FocusedScreenContent>
   );
 }
 

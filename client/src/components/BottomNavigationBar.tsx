@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { brassColors, brassStyles, getBrassPalette } from '../config/theme';
+import { brassColors, brassStyles, getBrassPalette, type BrassPalette } from '../config/theme';
 
 export type BottomNavigationSection = 'profile' | 'settings';
 
@@ -16,6 +16,56 @@ const items = [
   { section: 'profile', label: 'Profil' },
   { section: 'settings', label: 'Ustawienia gry' },
 ] as const;
+
+const itemMinHeight = 54;
+export const bottomNavigationBarMinHeight = itemMinHeight + 2 * brassStyles.frame.borderWidth;
+const paletteTransitionDuration = 180;
+
+function interpolateColor(from: string, to: string, progress: number) {
+  const fromRgb = Number.parseInt(from.slice(1), 16);
+  const toRgb = Number.parseInt(to.slice(1), 16);
+  const channels = [16, 8, 0].map((shift) => {
+    const start = (fromRgb >> shift) & 255;
+    const end = (toRgb >> shift) & 255;
+    return Math.round(start + (end - start) * progress).toString(16).padStart(2, '0');
+  });
+  return '#' + channels.join('');
+}
+
+function useDisplayedPalette(target: BrassPalette) {
+  const [palette, setPalette] = useState(target);
+  const displayedPalette = useRef(target);
+
+  useEffect(() => {
+    // Kolejna zmiana palety zaczyna się od kolorów widocznych w chwili przerwania animacji.
+    const source = displayedPalette.current;
+    if (source === target) return;
+
+    let startTime: number | undefined;
+    function updatePalette(timestamp: number) {
+      startTime ??= timestamp;
+      const progress = Math.min((timestamp - startTime) / paletteTransitionDuration, 1);
+      const nextPalette: BrassPalette = progress === 1 ? target : {
+        ...target,
+        surface: [
+          interpolateColor(source.surface[0], target.surface[0], progress),
+          interpolateColor(source.surface[1], target.surface[1], progress),
+          interpolateColor(source.surface[2], target.surface[2], progress),
+        ],
+        frame: interpolateColor(source.frame, target.frame, progress),
+        highlight: interpolateColor(source.highlight, target.highlight, progress),
+      };
+      displayedPalette.current = nextPalette;
+      setPalette(nextPalette);
+      if (progress < 1) frame = requestAnimationFrame(updatePalette);
+    }
+
+    let frame = requestAnimationFrame(updatePalette);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+
+  return palette;
+}
 
 // Każda oś wyznacza parę przeciwległych zębów koła.
 const gearToothAngles = ['0deg', '45deg', '90deg', '135deg'] as const;
@@ -91,7 +141,7 @@ function NavigationButton({ section, label, selected, iconColor, onPress }: {
 }
 
 export function BottomNavigationBar({ activeSection, onSelect, categoryId }: Props) {
-  const palette = getBrassPalette(categoryId);
+  const palette = useDisplayedPalette(getBrassPalette(categoryId));
 
   return (
     <View style={styles.bar}>
@@ -133,7 +183,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 54,
+    minHeight: itemMinHeight,
     paddingHorizontal: 6,
     paddingVertical: 4,
     overflow: 'hidden',
