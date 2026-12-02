@@ -145,7 +145,7 @@ function GameView({ boardId }: { boardId: string }) {
   const pieceImages = board?.pieceImages;
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+    <SafeAreaView style={styles.safeArea}>
       <View
         ref={drag.rootRef}
         collapsable={false}
@@ -224,7 +224,7 @@ function GameView({ boardId }: { boardId: string }) {
               <View style={[styles.gameWidth, styles.saveError, gameWidth]}>
                 <Text style={styles.errorTitle}>Nie udało się zapisać postępu na urządzeniu.</Text>
                 <Text style={styles.hint}>{saveState.message}</Text>
-                <PrimaryButton label="Ponów zapis" onPress={retrySave} />
+                <PrimaryButton label="Ponów zapis" onPress={retrySave} palette={theme.buttons} />
               </View>
             )}
             {success && presentationComplete && saveState.status === 'saving' && (
@@ -258,8 +258,8 @@ function GameView({ boardId }: { boardId: string }) {
             <Text accessibilityRole="header" style={styles.dialogTitle}>Opuścić rozgrywkę?</Text>
             <Text style={styles.dialogMessage}>Jeśli wyjdziesz, utracisz postęp bieżącej próby.</Text>
             <View style={styles.dialogActions}>
-              <PrimaryButton label="Zostań" variant="ghost" onPress={() => setExitConfirmation(false)} />
-              <PrimaryButton label="Wyjdź" onPress={exitGame} />
+              <PrimaryButton label="Zostań" variant="secondary" onPress={() => setExitConfirmation(false)} palette={theme.buttons} />
+              <PrimaryButton label="Wyjdź" onPress={exitGame} palette={theme.buttons} />
             </View>
           </View>
         </View>

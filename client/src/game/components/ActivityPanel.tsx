@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../../config/theme';
+import { BrassButton } from '../../components/BrassButton';
+import { brassColors } from '../../config/theme';
 import { gameStyles, type GameTheme } from '../gameTheme';
 
 const views = ['Quiz', 'Puzzle'] as const;
@@ -99,18 +100,20 @@ export function ActivityPanel({ theme, quiz, puzzles, notice, interactionLocked 
           {views.map((name, index) => {
             const isSelected = selected === index;
             return (
-              <Pressable
-                key={name}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isSelected, disabled: interactionLocked }}
-                disabled={interactionLocked}
-                onPress={() => { if (!swiping.current && selectedPage.current !== index) settleOn(index); }}
-                style={styles.tabTouchArea}
-              >
-                <View style={[styles.tab, { backgroundColor: theme.control, borderColor: isSelected ? theme.accent : theme.border }]}>
-                  <Text style={[styles.label, { color: isSelected ? theme.accent : colors.muted }]}>{name}</Text>
-                </View>
-              </Pressable>
+              <View key={name} style={styles.tabTouchArea}>
+                <BrassButton
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isSelected, disabled: interactionLocked }}
+                  disabled={interactionLocked}
+                  hitSlop={5}
+                  onPress={() => { if (!swiping.current && selectedPage.current !== index) settleOn(index); }}
+                  palette={theme.buttons}
+                  emphasized={isSelected}
+                  style={styles.tab}
+                >
+                  <Text style={[styles.label, isSelected && styles.selectedLabel]}>{name}</Text>
+                </BrassButton>
+              </View>
             );
           })}
         </View>
@@ -162,8 +165,9 @@ const styles = StyleSheet.create({
   activity: { flex: 1, minHeight: 0 },
   switcher: { flexDirection: 'row', gap: 8, marginBottom: 4 },
   tabTouchArea: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  tab: { minHeight: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11 },
-  label: { fontSize: 15, fontWeight: '700' },
+  tab: { minHeight: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
+  label: { color: brassColors.text, fontSize: 15, fontWeight: '700' },
+  selectedLabel: { color: brassColors.highlightedText },
   track: { position: 'absolute', top: 0, bottom: 0, left: 0, width: '200%', flexDirection: 'row' },
   content: { padding: 14 },
 });

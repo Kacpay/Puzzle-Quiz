@@ -102,6 +102,11 @@ export const sessionNavigation = {
       publish({ ...state, isGuest: true });
     }
   },
+  leaveGuest() {
+    if (state.status === 'ready' && state.isGuest) {
+      publish({ ...state, isGuest: false });
+    }
+  },
 };
 
 export const accountSessionStore = {
