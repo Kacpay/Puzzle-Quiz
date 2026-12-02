@@ -7,10 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FocusedScreenContent } from '../../components/FocusedScreenContent';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { entryLogoLayout, getBrassPalette, getEntryLogoTop, libraryColors } from '../../config/theme';
-
-const brassPalette = getBrassPalette();
-const dividerGradient = [brassPalette.highlight, brassPalette.frame] as const;
+import { brassColors, entryLogoLayout, getEntryLogoTop, libraryColors } from '../../config/theme';
 
 export function EntryScreenLayout({
   children, bottomSpacing = 60, heading,
@@ -32,7 +29,7 @@ export function EntryScreenLayout({
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.panel}>
-            <LinearGradient pointerEvents="none" colors={dividerGradient} style={styles.panelDivider} />
+            <LinearGradient pointerEvents="none" colors={brassColors.dividerGradient} style={styles.panelDivider} />
             {hasHeading && (
               <View>
                 <LinearGradient
