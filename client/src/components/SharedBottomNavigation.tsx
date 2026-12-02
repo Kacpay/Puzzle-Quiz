@@ -27,7 +27,8 @@ export function SharedBottomNavigation({ children }: PropsWithChildren) {
 
   function openSection(next: BottomNavigationSection) {
     if (next === activeSection) return;
-    if (activeSection) router.replace(`/${next}`);
+    // Po otwarciu sekcji z listy plansz Wstecz ma prowadzić bezpośrednio do kategorii.
+    if (pathname === '/boards' || activeSection) router.replace(`/${next}`);
     else router.navigate(`/${next}`);
   }
 
