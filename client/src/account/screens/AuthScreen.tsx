@@ -49,7 +49,6 @@ export function AuthScreen() {
     }
   };
 
-  // EntryScreenLayout.tsx ustawia logo i panel formularza oraz umożliwia przewijanie przy klawiaturze.
   return (
     <EntryScreenLayout
       bottomSpacing={isRegistering ? 48 : 60}

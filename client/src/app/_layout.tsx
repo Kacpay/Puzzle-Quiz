@@ -50,7 +50,7 @@ function SessionStack() {
             <Stack.Protected guard={access.main}>
               <Stack.Screen name="categories" options={{ title: 'Kategorie', headerShown: false }} />
               <Stack.Screen name="boards" options={{ title: 'Plansze' }} />
-              <Stack.Screen name="game/[boardId]" options={{ headerShown: false }} />
+              <Stack.Screen name="game/[boardId]" options={{ headerShown: false, gestureEnabled: false }} />
               <Stack.Screen name="result" options={{ title: 'Wynik', headerBackVisible: false }} />
               <Stack.Screen name="profile" options={{ title: 'Profil', ...libraryHeaderOptions }} />
               <Stack.Screen name="settings" options={{ title: 'Ustawienia gry', ...libraryHeaderOptions }} />

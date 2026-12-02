@@ -1,10 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import puzzleQuizLogo from '../../assets/puzzlequiz-logo.png';
 import { useSession } from '../account/SessionProvider';
 import { getCategoryBackground, libraryBackground, sharedBackground } from '../config/screenBackgrounds';
-import { libraryColors } from '../config/theme';
+import { entryLogoLayout, getEntryLogoTop, libraryColors } from '../config/theme';
 import { contentCatalog } from '../content/catalog';
 import { ScreenBackground } from './ScreenBackground';
 
@@ -31,6 +33,7 @@ export function NavigationBackground() {
   const { access } = useSession();
   const pathname = usePathname();
   const params = useGlobalSearchParams<BackgroundRouteParams>();
+  const insets = useSafeAreaInsets();
   // Uprawnienia uwzględniają również chwilę, gdy stos przekierowuje po zmianie sesji.
   const showEntryBackground = access.entry && (!access.main || pathname === '/' || pathname === '/auth');
   const background = showEntryBackground ? libraryBackground : resolveScreenBackground(pathname, params);
@@ -39,11 +42,20 @@ export function NavigationBackground() {
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <ScreenBackground background={background} />
       {showEntryBackground && (
-        <LinearGradient
-          colors={libraryColors.headingGradient}
-          locations={libraryColors.headingGradientLocations}
-          style={styles.logoBackdrop}
-        />
+        <>
+          <LinearGradient
+            colors={libraryColors.headingGradient}
+            locations={libraryColors.headingGradientLocations}
+            style={styles.logoBackdrop}
+          />
+          <Image
+            source={puzzleQuizLogo}
+            resizeMode="contain"
+            accessibilityLabel="PuzzleQuiz"
+            accessible
+            style={[styles.logo, { top: getEntryLogoTop(insets.top), left: 14 + insets.left }]}
+          />
+        </>
       )}
     </View>
   );
@@ -51,4 +63,10 @@ export function NavigationBackground() {
 
 const styles = StyleSheet.create({
   logoBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, height: 180 },
+  logo: {
+    position: 'absolute',
+    width: entryLogoLayout.width,
+    maxWidth: entryLogoLayout.maxWidth,
+    height: entryLogoLayout.height,
+  },
 });

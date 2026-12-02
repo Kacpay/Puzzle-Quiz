@@ -1,14 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
-  Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import puzzleQuizLogo from '../../../assets/puzzlequiz-logo.png';
 import { FocusedScreenContent } from '../../components/FocusedScreenContent';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { getBrassPalette, libraryColors } from '../../config/theme';
+import { entryLogoLayout, getBrassPalette, getEntryLogoTop, libraryColors } from '../../config/theme';
 
 const brassPalette = getBrassPalette();
 const dividerGradient = [brassPalette.highlight, brassPalette.frame] as const;
@@ -18,23 +17,20 @@ export function EntryScreenLayout({
 }: PropsWithChildren<{ bottomSpacing?: number; heading?: ReactNode }>) {
   const insets = useSafeAreaInsets();
   const horizontalPadding = { paddingLeft: 28 + insets.left, paddingRight: 28 + insets.right };
+  // Przewijany panel zaczyna się poniżej logo, które NavigationBackground utrzymuje pod stosem.
+  const logoSpace = getEntryLogoTop(insets.top) + entryLogoLayout.height + entryLogoLayout.marginBottom;
   const hasHeading = heading != null;
 
   return (
     <FocusedScreenContent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
+        <View style={{ height: logoSpace }} />
         <ScrollView
+          alwaysBounceVertical={false}
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="never"
           keyboardShouldPersistTaps="handled"
         >
-          <Image
-            source={puzzleQuizLogo}
-            resizeMode="contain"
-            accessibilityLabel="PuzzleQuiz"
-            accessible
-            style={[styles.logo, { marginTop: Math.max(29, insets.top + 5), marginLeft: 14 + insets.left }]}
-          />
           <View style={styles.panel}>
             <LinearGradient pointerEvents="none" colors={dividerGradient} style={styles.panelDivider} />
             {hasHeading && (
@@ -96,8 +92,7 @@ export function EntryButton({ label, onPress, outlined = false, disabled = false
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'space-between' },
-  logo: { width: 267, maxWidth: '78%', height: 89, marginBottom: 16 },
+  content: { flexGrow: 1, justifyContent: 'flex-end' },
   panel: {
     backgroundColor: libraryColors.entryPanel,
   },

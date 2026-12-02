@@ -37,6 +37,17 @@ export const libraryColors = {
   header: '#303129',
 };
 
+export const entryLogoLayout = {
+  width: 267,
+  maxWidth: '78%',
+  height: 89,
+  marginBottom: 16,
+} as const;
+
+export function getEntryLogoTop(safeAreaTop: number) {
+  return Math.max(29, safeAreaTop + 5);
+}
+
 export type BrassPalette = {
   surface: readonly [string, string, string];
   frame: string;

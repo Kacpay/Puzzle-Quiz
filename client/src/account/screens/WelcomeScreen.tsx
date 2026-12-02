@@ -8,7 +8,6 @@ export function WelcomeScreen() {
   const router = useRouter();
   const openCategoriesAsGuest = useEnterGuest();
 
-  // EntryScreenLayout.tsx odpowiada za logo i położenie panelu powitania.
   return (
     <EntryScreenLayout>
       <View style={styles.actions}>
