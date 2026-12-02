@@ -104,6 +104,17 @@ describe('GameSession', () => {
     expect(state.revealedPieces).toBe(1);
   });
 
+  it('allows manual completion after the quiz pool is exhausted', () => {
+    const initial = createGameSession(board, questions.slice(0, 1));
+    const afterQuiz = submitAnswer(initial, 'correct-1', gameConfig, () => 0);
+    expect(afterQuiz.status).toBe('active');
+    expect(afterQuiz.questions[afterQuiz.currentQuestionIndex]).toBeUndefined();
+    expect(submitAnswer(afterQuiz, 'correct-1', gameConfig)).toBe(afterQuiz);
+    const completed = reduceGameSession(afterQuiz, { type: 'puzzle_placed', pieceId: 1, fieldId: 1 }, gameConfig);
+    expect(completed.status).toBe('success');
+    expect(completed.revealedPieces).toBe(2);
+  });
+
   it('reveals an unrevealed piece using the supplied random source', () => {
     expect(selectRandomUnrevealedPiece(4, [0, 2], () => 0)).toBe(1);
     expect(selectRandomUnrevealedPiece(4, [0, 2], () => 0.99)).toBe(3);

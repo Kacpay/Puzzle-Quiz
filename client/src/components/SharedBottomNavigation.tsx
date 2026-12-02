@@ -19,7 +19,7 @@ export function SharedBottomNavigation({ children }: PropsWithChildren) {
   const { bottom } = useSafeAreaInsets();
   const [measuredHeight, setMeasuredHeight] = useState<number>();
 
-  const activeSection = pathname === '/profile' ? 'profile' : pathname === '/settings' ? 'settings' : undefined;
+  const activeSection = pathname === '/profile' ? 'profile' : pathname === '/progress' ? 'progress' : undefined;
   const visible = access.main && (pathname === '/categories' || pathname === '/boards' || activeSection !== undefined);
   const category = pathname === '/boards' && typeof categoryId === 'string'
     ? contentCatalog.getCategoryById(categoryId)

@@ -42,6 +42,16 @@ export async function loadLocalProgress(): Promise<LocalProgress> {
   return progress;
 }
 
+/** Odczytuje dane konta niezależnie od rozpoczętej przy otwarciu profilu synchronizacji. Gość nie korzysta z API. */
+export async function loadProfile(): Promise<ProfileResponse | null> {
+  const identity = captureSessionState();
+  if (!identity.session) return null;
+  void synchronizeProgress(identity.session).catch(() => undefined);
+  const profile = await apiClient.getProfile(identity.session);
+  assertCurrentSessionState(identity);
+  return profile;
+}
+
 export async function signOut(): Promise<void> {
   await accountSessionStore.clear();
 }

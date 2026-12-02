@@ -9,7 +9,7 @@ it('keeps local category, board and question relationships accessible after the 
     expect(contentCatalog.getCategoryById(board.categoryId)).toBeDefined();
     expect(contentCatalog.getBoardsByCategoryId(board.categoryId)).toContain(board);
     expect(contentCatalog.getBoardById(board.id)).toBe(board);
-    expect(contentCatalog.getQuestionsByBoardId(board.id).length).toBeGreaterThanOrEqual(board.grid.rows * board.grid.columns);
+    expect(contentCatalog.getQuestionsByBoardId(board.id).length).toBeGreaterThanOrEqual(board.minimumQuestionCount ?? board.grid.rows * board.grid.columns);
   }
   expect(validateLocalContent().diagnostics).toEqual([]);
 });

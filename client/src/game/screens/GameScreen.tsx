@@ -167,7 +167,7 @@ function GameView({ boardId }: { boardId: string }) {
             onBack={requestExit}
           />
         </Animated.View>
-        {board && session && question ? (
+        {board && session && session.questions.length > 0 ? (
           <>
             <Animated.View
               onLayout={({ nativeEvent: { layout } }) => setBoardCenter(layout.y + layout.height / 2)}
@@ -195,14 +195,16 @@ function GameView({ boardId }: { boardId: string }) {
                   theme={theme}
                   interactionLocked={dragging || success}
                   quiz={
-                    <QuizPanel
+                    question ? <QuizPanel
                       question={question}
                       // QuizPanel przekazuje identyfikator opcji do answer z useGameSession. Aktywny gest blokuje odpowiedź.
                       onAnswer={(option) => { if (!drag.isActive()) answer(option); }}
                       theme={theme}
                       feedback={answerFeedback}
                       disabled={dragging || !!feedback || session.status !== 'active'}
-                    />
+                    /> : (
+                      <Text style={styles.hint}>Wszystkie pytania z tej próby zostały wykorzystane. Przejdź do panelu Puzzle i ułóż pozostałe fragmenty.</Text>
+                    )
                   }
                   puzzles={
                     <PuzzleTray
