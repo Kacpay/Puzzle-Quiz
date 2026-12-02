@@ -4,7 +4,7 @@ import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-nat
 
 import { brassColors, brassStyles, getBrassPalette, type BrassPalette } from '../config/theme';
 
-export type BottomNavigationSection = 'profile' | 'settings';
+export type BottomNavigationSection = 'profile' | 'progress';
 
 type Props = {
   activeSection?: BottomNavigationSection;
@@ -14,7 +14,7 @@ type Props = {
 
 const items = [
   { section: 'profile', label: 'Profil' },
-  { section: 'settings', label: 'Ustawienia gry' },
+  { section: 'progress', label: 'Postęp' },
 ] as const;
 
 const itemMinHeight = 54;
@@ -67,9 +67,6 @@ function useDisplayedPalette(target: BrassPalette) {
   return palette;
 }
 
-// Każda oś wyznacza parę przeciwległych zębów koła.
-const gearToothAngles = ['0deg', '45deg', '90deg', '135deg'] as const;
-
 function NavigationIcon({ section, color }: { section: BottomNavigationSection; color: string }) {
   const fill = { backgroundColor: color };
   return (
@@ -80,15 +77,9 @@ function NavigationIcon({ section, color }: { section: BottomNavigationSection; 
           <View style={[styles.profileShoulders, fill]} />
         </>
       ) : (
-        <>
-          {gearToothAngles.map((angle) => (
-            <View key={angle} style={[styles.gearTeeth, { transform: [{ rotate: angle }] }]}>
-              <View style={[styles.gearTooth, fill]} />
-              <View style={[styles.gearTooth, fill]} />
-            </View>
-          ))}
-          <View style={[styles.gearRing, { borderColor: color }]} />
-        </>
+        <View style={styles.progressIcon}>
+          {[7, 12, 17].map(height => <View key={height} style={[styles.progressBar, fill, { height }]} />)}
+        </View>
       )}
     </View>
   );
@@ -128,7 +119,7 @@ function NavigationButton({ section, label, selected, iconColor, onPress }: {
           colors={brassColors.bottomNavigationSelectedGradient}
           style={[
             styles.selectionGradient,
-            section === 'profile' ? styles.profileGradient : styles.settingsGradient,
+            section === 'profile' ? styles.profileGradient : styles.progressGradient,
           ]}
         />
       )}
@@ -199,12 +190,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   profileGradient: {
-    borderTopRightRadius: 12,
-    borderBottomRightRadius: 12,
-  },
-  settingsGradient: {
     borderTopLeftRadius: 12,
     borderBottomLeftRadius: 12,
+  },
+  progressGradient: {
+    borderTopRightRadius: 12,
+    borderBottomRightRadius: 12,
   },
   icon: {
     width: 20,
@@ -222,13 +213,8 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
   },
-  gearTeeth: {
-    position: 'absolute',
-    height: 18,
-    justifyContent: 'space-between',
-  },
-  gearTooth: { width: 4, height: 4, borderRadius: 1 },
-  gearRing: { width: 14, height: 14, borderRadius: 7, borderWidth: 4 },
+  progressIcon: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
+  progressBar: { width: 4, borderRadius: 1 },
   label: {
     flexShrink: 1,
     color: brassColors.text,

@@ -111,13 +111,14 @@ export const validateContent = ({
     }
 
     const questionCount = contentQuestions.filter((question) => question.boardId === board.id).length;
-    // Gracz korzystający wyłącznie z quizu potrzebuje osobnego pytania do odsłonięcia każdego pola.
-    if (questionCount < pieceCount) {
+    // Domyślnie quiz pozwala odkryć wszystkie pola; krótszą pulę ustalamy osobno dla wybranych plansz.
+    const minimumQuestionCount = board.minimumQuestionCount ?? pieceCount;
+    if (!Number.isInteger(minimumQuestionCount) || minimumQuestionCount < 1 || questionCount < minimumQuestionCount) {
       diagnostics.push({
         code: 'insufficient_questions',
         entityId: board.id,
         boardId: board.id,
-        message: `Board "${board.id}" has ${questionCount} question(s), but needs ${pieceCount}.`,
+        message: `Board "${board.id}" has ${questionCount} question(s), but needs a valid minimum of ${minimumQuestionCount}.`,
       });
     }
   });

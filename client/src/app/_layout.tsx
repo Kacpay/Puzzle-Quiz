@@ -74,7 +74,7 @@ function SessionStack() {
                 return { title: 'Wynik', headerBackVisible: false, ...translucentHeaderOptions(palette.surface[2]) };
               }} />
               <Stack.Screen name="profile" options={{ title: 'Profil', ...libraryHeaderOptions }} />
-              <Stack.Screen name="settings" options={{ title: 'Ustawienia gry', ...libraryHeaderOptions }} />
+              <Stack.Screen name="progress" options={{ title: 'Postęp gracza', ...libraryHeaderOptions }} />
             </Stack.Protected>
           </Stack>
         </SharedBottomNavigation>

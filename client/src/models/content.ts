@@ -21,6 +21,8 @@ export type Board = {
   description: string;
   image: string;
   pieceImages?: readonly ImageRequireSource[];
+  /** Niższy próg niż liczba pól dopuszcza plansze wymagające ręcznego układania. */
+  minimumQuestionCount?: number;
   grid: {
     rows: number;
     columns: number;
