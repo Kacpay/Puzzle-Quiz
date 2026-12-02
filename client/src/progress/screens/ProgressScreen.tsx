@@ -4,6 +4,8 @@ import { useSession } from '../../account/SessionProvider';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { brassColors, commonStyles, getBrassPalette, libraryColors, libraryStyles } from '../../config/theme';
 import { contentCatalog } from '../../content/catalog';
+import { evaluateAchievements } from '../achievementEvaluator';
+import { AchievementsSection } from '../components/AchievementsSection';
 import { calculatePlayerStatistics } from '../playerStatistics';
 import { usePlayerProgress } from '../usePlayerProgress';
 
@@ -19,6 +21,8 @@ export function ProgressScreen() {
 function ProgressView() {
   const { progress, errorMessage, retry } = usePlayerProgress();
   const statistics = progress && calculatePlayerStatistics(progress, contentCatalog.getTargetBoards(), contentCatalog.getCategories());
+  // Ten sam odczyt postępu aktualizuje statystyki i statusy osiągnięć, także po synchronizacji.
+  const achievementStatuses = statistics && evaluateAchievements(contentCatalog.getAchievements(), statistics);
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -29,7 +33,7 @@ function ProgressView() {
         </View>
       ) : null}
       {!statistics && !errorMessage && <ActivityIndicator color={libraryColors.action} />}
-      {statistics && (
+      {statistics && achievementStatuses && (
         <>
           <View style={[styles.card, styles.pointsCard]}>
             <Text style={libraryStyles.muted}>Łączna punktacja</Text>
@@ -65,6 +69,7 @@ function ProgressView() {
               </View>
             ))}
           </View>
+          <AchievementsSection statuses={achievementStatuses} />
         </>
       )}
     </ScrollView>

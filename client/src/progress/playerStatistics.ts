@@ -15,6 +15,7 @@ export type PlayerStatistics = {
   totalBoardsCount: number;
   completionPercentage: number;
   largestCompletedGrid: Board['grid'] | null;
+  completedGrids: readonly Board['grid'][];
   bestBoardScore: number | null;
   categoryProgress: CategoryProgress[];
 };
@@ -53,6 +54,7 @@ export function calculatePlayerStatistics(
     totalBoardsCount: boards.length,
     completionPercentage: completionPercentage(completed.length, boards.length),
     largestCompletedGrid,
+    completedGrids: completed.map(({ grid }) => grid),
     bestBoardScore: scores.length ? Math.max(...scores) : null,
     categoryProgress: categories.map(({ id, name }) => {
       const categoryBoards = boards.filter(({ categoryId }) => categoryId === id);

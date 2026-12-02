@@ -41,8 +41,15 @@ export type Achievement = {
   id: string;
   name: string;
   description: string;
-  condition: {
-    type: 'completed_boards';
-    requiredCount: number;
-  };
+  condition: AchievementCondition;
 };
+
+export type AchievementCondition =
+  | { type: 'completed_boards'; requiredCount: number }
+  | { type: 'all_boards' }
+  | { type: 'total_points'; requiredPoints: number }
+  | { type: 'minimum_grid'; requiredSize: number }
+  | { type: 'grid_formats'; requiredSizes: readonly number[] }
+  | { type: 'completed_category'; categoryId: string }
+  | { type: 'started_categories'; requiredCount: number }
+  | { type: 'completed_categories'; requiredCount: number };
