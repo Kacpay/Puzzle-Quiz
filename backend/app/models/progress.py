@@ -28,3 +28,18 @@ class PointsEntry(Base):
     points: Mapped[int] = mapped_column(Integer)
     earned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     user = relationship("User", back_populates="points_entries")
+
+
+class GameAttempt(Base):
+    __tablename__ = "game_attempts"
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    board_id: Mapped[str] = mapped_column(String(100))
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    correct_answers: Mapped[int] = mapped_column(Integer)
+    errors: Mapped[int] = mapped_column(Integer)
+    quiz_revealed_pieces: Mapped[int] = mapped_column(Integer)
+    total_pieces: Mapped[int] = mapped_column(Integer)
+    max_errors: Mapped[int] = mapped_column(Integer)
+    user = relationship("User", back_populates="game_attempts")

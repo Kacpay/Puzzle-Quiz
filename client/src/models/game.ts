@@ -1,3 +1,5 @@
+import type { GameAttempt } from './progress';
+
 export type GameConfig = {
   maxErrors: number;
   pointsPerCorrectAnswer: number;
@@ -17,6 +19,7 @@ export type GameEvent =
   | { type: 'retry' };
 
 export type GameResult = {
+  attempt?: GameAttempt;
   boardId: string;
   score: number;
   revealedPieces: number;

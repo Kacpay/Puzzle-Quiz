@@ -6,6 +6,7 @@ import type { AchievementStatus } from '../achievementEvaluator';
 
 const palette = getBrassPalette();
 const symbols: Record<AchievementCondition['type'], string> = {
+  completed_attempt: '★',
   completed_boards: '✦',
   all_boards: '★',
   total_points: '◆',

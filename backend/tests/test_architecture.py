@@ -115,8 +115,9 @@ def test_modular_backend_keeps_endpoint_paths():
     assert set(paths) == {
         '/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/profile',
         '/api/v1/progress', '/api/v1/progress/completed-boards', '/api/v1/progress/points',
+        '/api/v1/progress/game-attempts',
     }
-    assert set(Base.metadata.tables) == {'users', 'user_sessions', 'completed_boards', 'points_entries'}
+    assert set(Base.metadata.tables) == {'users', 'user_sessions', 'completed_boards', 'points_entries', 'game_attempts'}
 
 
 @pytest.mark.parametrize('existing', [False, True])
@@ -141,10 +142,11 @@ def test_alembic_upgrade_preserves_data_and_matches_models(tmp_path, monkeypatch
     command.upgrade(config, 'head')
     engine = create_engine(url)
     try:
-        assert set(inspect(engine).get_table_names()) == {'alembic_version', 'users', 'user_sessions', 'completed_boards', 'points_entries'}
+        assert set(inspect(engine).get_table_names()) == {'alembic_version', 'users', 'user_sessions', 'completed_boards', 'points_entries', 'game_attempts'}
         with engine.connect() as connection:
-            assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar() == '0003_best_points'
+            assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar() == '0004_game_attempts'
             assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
+            assert connection.exec_driver_sql('SELECT COUNT(*) FROM game_attempts').scalar() == 0
             if existing:
                 assert connection.exec_driver_sql('SELECT email FROM users').scalar() == 'existing@example.com'
                 assert connection.exec_driver_sql('SELECT points FROM points_entries').all() == [(700,)]

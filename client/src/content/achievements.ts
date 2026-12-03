@@ -66,4 +66,11 @@ export const achievements: Achievement[] = [
   ...series('erudite', 'Erudyta', [2, 3, 5, 7],
     count => `Ukończ wszystkie plansze w ${count} różnych kategoriach.`,
     requiredCount => ({ type: 'completed_categories', requiredCount })),
+  { id: 'pure-logic', name: 'Czysta logika', description: 'Ukończ planszę, układając wszystkie puzzle ręcznie.', condition: { type: 'completed_attempt', method: 'manual' } },
+  { id: 'power-of-knowledge', name: 'Potęga wiedzy', description: 'Ukończ planszę, odsłaniając wszystkie pola quizem.', condition: { type: 'completed_attempt', method: 'quiz' } },
+  { id: 'golden-mean', name: 'Złoty środek', description: 'Ukończ planszę, korzystając z obu aktywności.', condition: { type: 'completed_attempt', method: 'mixed' } },
+  { id: 'balance', name: 'Równowaga', description: 'Ukończ planszę, uzupełniając dokładnie połowę pól każdą metodą.', condition: { type: 'completed_attempt', method: 'balanced' } },
+  { id: 'perfectionist', name: 'Perfekcjonista', description: 'Ukończ planszę bez błędów.', condition: { type: 'completed_attempt', errors: 0 } },
+  { id: 'last-chance', name: 'Ostatnia szansa', description: 'Ukończ planszę z jedną pozostałą próbą.', condition: { type: 'completed_attempt', remainingAttempts: 1 } },
+  { id: 'precision', name: 'Precyzja', description: 'Ułóż wszystkie puzzle ręcznie bez błędów.', condition: { type: 'completed_attempt', method: 'manual', errors: 0 } },
 ];

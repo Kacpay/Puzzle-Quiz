@@ -113,7 +113,8 @@ describe('SQLite progress storage', () => {
     expect((await store.get('A')).pointsEntries[0].points).toBe(150);
     expect((await store.get('guest')).completedBoards[0].boardId).toBe('guest-board');
     expect(sql.prepare('SELECT * FROM pending_completions').all()).toEqual([{ account_id: 'A', board_id: 'old-board' }]);
-    expect(sql.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
+    expect(sql.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
+    expect(sql.prepare('SELECT * FROM game_attempts').all()).toEqual([]);
   });
 });
 

@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 
 class CompletedBoardCreate(BaseModel):
@@ -30,6 +30,34 @@ class PointsEntryResponse(BaseModel):
     earned_at: datetime
 
 
+class GameAttemptResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    board_id: str = Field(min_length=1, max_length=100)
+    finished_at: datetime
+    correct_answers: int = Field(ge=0, le=2147483647, strict=True)
+    errors: int = Field(ge=0, le=2147483647, strict=True)
+    quiz_revealed_pieces: int = Field(ge=0, le=2147483647, strict=True)
+    total_pieces: int = Field(gt=0, le=2147483647, strict=True)
+    max_errors: int = Field(gt=0, le=2147483647, strict=True)
+
+
+class GameAttemptCreate(GameAttemptResponse):
+    finished_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def validate_success(self):
+        if self.errors >= self.max_errors:
+            raise ValueError("A successful game must have remaining attempts")
+        if not self.correct_answers <= self.quiz_revealed_pieces <= self.total_pieces:
+            raise ValueError("Invalid number of quiz-revealed pieces")
+        if (self.correct_answers == 0) != (self.quiz_revealed_pieces == 0):
+            raise ValueError("Quiz answers and revealed pieces must agree")
+        return self
+
+
 class ProgressResponse(BaseModel):
     completed_boards: list[CompletedBoardResponse]
     points: list[PointsEntryResponse]
+    game_attempts: list[GameAttemptResponse] = Field(default_factory=list)

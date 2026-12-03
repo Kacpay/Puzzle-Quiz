@@ -146,6 +146,12 @@ export const apiClient: ApiClient = {
         body: JSON.stringify(item),
       }, capturedSession, generation);
     }
+    for (const item of payload.game_attempts ?? []) {
+      await request('/progress/game-attempts', {
+        method: 'POST',
+        body: JSON.stringify(item),
+      }, capturedSession, generation);
+    }
   },
   setSession(nextSession) {
     if (session?.userId === nextSession.userId && session.accessToken === nextSession.accessToken) return;

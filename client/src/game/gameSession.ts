@@ -6,6 +6,8 @@ export type GameSession = {
   questions: readonly Question[];
   currentQuestionIndex: number;
   errors: number;
+  correctAnswers: number;
+  quizRevealedPieces: number;
   penalty: number;
   score: number;
   /** Licznik dla widoku, aktualizowany razem z listą odsłoniętych pól. */
@@ -36,6 +38,8 @@ export const createGameSession = (board: Board, boardQuestions: readonly Questio
   questions: boardQuestions,
   currentQuestionIndex: 0,
   errors: 0,
+  correctAnswers: 0,
+  quizRevealedPieces: 0,
   penalty: 0,
   score: 0,
   revealedPieces: 0,
@@ -135,7 +139,12 @@ export const reduceGameSession = (
   }
 
   const piece = selectRandomUnrevealedPiece(getTotalPieces(session.board), session.revealedPieceIds, random);
-  return piece === null ? session : revealPiece(session, piece, config.pointsPerCorrectAnswer, config);
+  // Liczniki quizu aktualizujemy przed odsłonięciem pola, które może zakończyć próbę.
+  return piece === null ? session : revealPiece({
+    ...session,
+    correctAnswers: session.correctAnswers + 1,
+    quizRevealedPieces: session.quizRevealedPieces + 1,
+  }, piece, config.pointsPerCorrectAnswer, config);
 };
 
 export const submitAnswer = (

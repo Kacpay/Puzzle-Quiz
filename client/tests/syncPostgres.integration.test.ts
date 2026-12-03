@@ -29,7 +29,7 @@ it.skipIf(process.env.POSTGRES_INTEGRATION !== '1')(
   'synchronizes real client SQLite through HTTP into PostgreSQL without duplicate scores',
   async () => {
     expect(postgres('preflight', [])).toEqual({
-      database: 'postgresql', revision: '0003_best_points', unique_index: true,
+      database: 'postgresql', revision: '0004_game_attempts', unique_index: true,
     });
     const run = randomUUID().replaceAll('-', '');
     const emails = [`progress-sync-${run}-a@example.com`, `progress-sync-${run}-b@example.com`];

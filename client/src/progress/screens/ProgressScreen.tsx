@@ -20,9 +20,12 @@ export function ProgressScreen() {
 
 function ProgressView() {
   const { progress, errorMessage, retry } = usePlayerProgress();
-  const statistics = progress && calculatePlayerStatistics(progress, contentCatalog.getTargetBoards(), contentCatalog.getCategories());
+  const targetBoards = contentCatalog.getTargetBoards();
+  const statistics = progress && calculatePlayerStatistics(progress, targetBoards, contentCatalog.getCategories());
+  const targetBoardIds = new Set(targetBoards.map(board => board.id));
+  const attempts = progress?.gameAttempts?.filter(attempt => targetBoardIds.has(attempt.boardId)) ?? [];
   // Ten sam odczyt postępu aktualizuje statystyki i statusy osiągnięć, także po synchronizacji.
-  const achievementStatuses = statistics && evaluateAchievements(contentCatalog.getAchievements(), statistics);
+  const achievementStatuses = statistics && evaluateAchievements(contentCatalog.getAchievements(), statistics, attempts);
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>

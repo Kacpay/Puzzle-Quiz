@@ -52,4 +52,10 @@ export type AchievementCondition =
   | { type: 'grid_formats'; requiredSizes: readonly number[] }
   | { type: 'completed_category'; categoryId: string }
   | { type: 'started_categories'; requiredCount: number }
-  | { type: 'completed_categories'; requiredCount: number };
+  | { type: 'completed_categories'; requiredCount: number }
+  | {
+      type: 'completed_attempt';
+      method?: 'manual' | 'quiz' | 'mixed' | 'balanced';
+      errors?: number;
+      remainingAttempts?: number;
+    };

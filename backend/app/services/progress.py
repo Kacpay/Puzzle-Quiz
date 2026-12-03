@@ -6,10 +6,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from app.models import CompletedBoard, PointsEntry, User
+from app.models import CompletedBoard, GameAttempt, PointsEntry, User
 from app.schemas.progress import (
     CompletedBoardCreate,
     CompletedBoardResponse,
+    GameAttemptCreate,
+    GameAttemptResponse,
     PointsEntryCreate,
     PointsEntryResponse,
     ProgressResponse,
@@ -21,6 +23,7 @@ def read_progress(user: User) -> ProgressResponse:
     return ProgressResponse(
         completed_boards=[CompletedBoardResponse.model_validate(item) for item in user.completed_boards],
         points=[PointsEntryResponse.model_validate(item) for item in user.points_entries],
+        game_attempts=[GameAttemptResponse.model_validate(item) for item in user.game_attempts],
     )
 
 
@@ -67,4 +70,22 @@ def add_points(
     db.commit()
     return db.scalar(select(PointsEntry).where(
         PointsEntry.user_id == user.id, PointsEntry.board_id == payload.board_id,
+    ).execution_options(populate_existing=True))
+
+
+def record_game_attempt(payload: GameAttemptCreate, user: User, db: Session) -> GameAttempt:
+    """Zapisuje ukończoną rozgrywkę raz dla pary gracz–identyfikator rozgrywki."""
+    if db.scalar(select(CompletedBoard.id).where(
+        CompletedBoard.user_id == user.id, CompletedBoard.board_id == payload.board_id,
+    )) is None:
+        raise BoardNotCompletedError("Complete the board before saving a game attempt")
+    insert = pg_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
+    values = payload.model_dump()
+    values["finished_at"] = payload.finished_at.astimezone(timezone.utc)
+    db.execute(insert(GameAttempt).values(
+        user_id=user.id, **values,
+    ).on_conflict_do_nothing(index_elements=["user_id", "id"]))
+    db.commit()
+    return db.scalar(select(GameAttempt).where(
+        GameAttempt.user_id == user.id, GameAttempt.id == payload.id,
     ).execution_options(populate_existing=True))
