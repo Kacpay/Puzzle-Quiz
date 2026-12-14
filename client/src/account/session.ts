@@ -120,6 +120,10 @@ export const accountSessionStore = {
           typeof session.accessToken !== 'string' || !session.accessToken) {
         throw new Error('Missing session credentials.');
       }
+      // Starsze wpisy zachowują dostęp do konta, choć nie zawierają jeszcze danych do wyświetlenia w profilu.
+      if (typeof session.displayName !== 'string' || typeof session.email !== 'string') {
+        return { userId: session.userId, accessToken: session.accessToken };
+      }
       return session;
     } catch (error) {
       throw new Error('Stored auth session is invalid.', { cause: error });

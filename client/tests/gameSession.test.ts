@@ -14,7 +14,6 @@ const board: Board = {
   categoryId: 'test',
   name: 'Test board',
   description: 'A board used by isolated game-session tests.',
-  image: 'test',
   grid: { rows: 1, columns: 2 },
 };
 
@@ -50,32 +49,18 @@ const newSession = () => createGameSession(board, questions);
 describe('GameSession', () => {
   it('completes the board and includes the completion bonus in the score', () => {
     const first = submitAnswer(newSession(), 'correct-1', gameConfig, () => 0);
-    const result = submitAnswer(first, 'correct-2', gameConfig, () => 0.99);
+    const state = submitAnswer(first, 'correct-2', gameConfig, () => 0.99);
 
-    expect(result.status).toBe('success');
-    expect(result.revealedPieceIds).toEqual([0, 1]);
-    expect(result.revealedPieces).toBe(2);
-    expect(result.score).toBe(450);
-    expect(result.result).toMatchObject({
+    expect(state.status).toBe('success');
+    expect(state.revealedPieceIds).toEqual([0, 1]);
+    expect(state.revealedPieces).toBe(2);
+    expect(state.score).toBe(450);
+    expect(state.result).toMatchObject({
       boardId: board.id,
       isSuccess: true,
       totalPieces: 2,
-      completionBonus: 250,
       penalty: 0,
     });
-  });
-
-  it('retries a failed game with a fresh session', () => {
-    let failed = newSession();
-    for (let attempt = 0; attempt < gameConfig.maxErrors; attempt += 1) {
-      failed = submitAnswer(failed, 'wrong', gameConfig);
-    }
-
-    expect(failed.status).toBe('failure');
-    const retried = reduceGameSession(failed, { type: 'retry' }, gameConfig, () => 0.99);
-
-    expect(retried).toEqual(newSession());
-    expect(retried.status).toBe('active');
   });
 
   it('ends the game at the error limit without a points penalty', () => {
@@ -86,12 +71,11 @@ describe('GameSession', () => {
 
     expect(state.status).toBe('failure');
     expect(state.score).toBe(0);
+    expect(state.revealedPieces).toBe(0);
     expect(state.result).toMatchObject({
       isSuccess: false,
       errors: 3,
       penalty: 0,
-      completionBonus: 0,
-      revealedPieces: 0,
     });
   });
 

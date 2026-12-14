@@ -3,22 +3,21 @@ import type { GameResult } from '../src/models/game';
 
 const mocks = vi.hoisted(() => ({
   secure: { getItemAsync: vi.fn(), setItemAsync: vi.fn(), deleteItemAsync: vi.fn() },
-  store: { get: vi.fn(), getPending: vi.fn(), recordSuccessfulGame: vi.fn() },
+  store: { get: vi.fn(), recordSuccessfulGame: vi.fn() },
   sync: vi.fn(),
-  api: { setSession: vi.fn(), clearSession: vi.fn(), login: vi.fn(), register: vi.fn(), getProfile: vi.fn() },
+  api: { setSession: vi.fn(), clearSession: vi.fn(), login: vi.fn(), register: vi.fn() },
 }));
 vi.mock('expo-secure-store', () => mocks.secure);
 vi.mock('../src/progress/progressStore', () => ({ GUEST_ACCOUNT_ID: 'guest', localProgressStore: mocks.store }));
 vi.mock('../src/progress/syncProgress', () => ({ synchronizeProgress: mocks.sync }));
 vi.mock('../src/services/api/client', () => ({ apiClient: mocks.api, SessionChangedError: class extends Error {} }));
-const session = { userId: 'A', accessToken: 'token-A' };
+const session = { userId: 'A', accessToken: 'token-A', displayName: 'A', email: 'a@example.com' };
 const progress = { completedBoards: [{ boardId: 'board', completedAt: 'now' }], pointsEntries: [] };
 const result = { boardId: 'board', score: 100, isSuccess: true } as GameResult;
 beforeEach(async () => {
   vi.resetAllMocks();
   mocks.secure.getItemAsync.mockResolvedValue(JSON.stringify(session));
   mocks.store.get.mockResolvedValue(progress);
-  mocks.store.getPending.mockResolvedValue([]);
   mocks.store.recordSuccessfulGame.mockResolvedValue(progress);
   mocks.sync.mockResolvedValue(progress);
   const { sessionNavigation } = await import('../src/account/session');
@@ -37,15 +36,17 @@ describe('restored session and progress coordination', () => {
     const { saveSuccessfulGame } = await import('../src/progress/progressService');
     await expect(saveSuccessfulGame(result)).rejects.toThrow('disk full');
     expect(mocks.sync).not.toHaveBeenCalled();
-    await expect(saveSuccessfulGame(result)).resolves.toMatchObject({ syncStatus: 'synced' });
+    await saveSuccessfulGame(result);
     expect(mocks.sync).toHaveBeenCalledTimes(1);
   });
-  it('distinguishes successful remote synchronization from a guest-only local save', async () => {
+  it('confirms the local save while account synchronization is still pending', async () => {
+    let finish!: (value: typeof progress) => void;
+    mocks.sync.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
     const { saveSuccessfulGame } = await import('../src/progress/progressService');
-    await expect(saveSuccessfulGame(result)).resolves.toMatchObject({ syncStatus: 'synced', progress });
-    mocks.secure.getItemAsync.mockResolvedValue(null);
-    await (await import('../src/account/session')).sessionNavigation.restore();
-    await expect(saveSuccessfulGame(result)).resolves.toMatchObject({ syncStatus: 'local', progress });
+    await saveSuccessfulGame(result);
+    expect(mocks.store.recordSuccessfulGame).toHaveBeenCalledWith(result, 'A');
+    expect(mocks.sync).toHaveBeenCalledWith(session);
+    finish(progress);
   });
 
   it('restores SecureStore before saving and passes the same account to synchronization', async () => {
@@ -66,8 +67,9 @@ describe('restored session and progress coordination', () => {
   it.each(['network unavailable', 'session expired'])('retains the local save and session after %s', async message => {
     mocks.sync.mockRejectedValue(new Error(message));
     const { saveSuccessfulGame } = await import('../src/progress/progressService');
-    await expect(saveSuccessfulGame(result)).resolves.toMatchObject({ syncStatus: 'pending' });
+    await saveSuccessfulGame(result);
     expect(mocks.store.recordSuccessfulGame).toHaveBeenCalledWith(result, 'A');
+    expect(mocks.sync).toHaveBeenCalledWith(session);
     expect(mocks.secure.deleteItemAsync).not.toHaveBeenCalled();
   });
   it('does not save as guest when SecureStore cannot be read', async () => {
@@ -77,10 +79,9 @@ describe('restored session and progress coordination', () => {
     await expect(saveSuccessfulGame(result)).rejects.toThrow();
     expect(mocks.store.recordSuccessfulGame).not.toHaveBeenCalled();
   });
-  it('restores account identity for offline profile fallback', async () => {
-    const { loadLocalProgress } = await import('../src/account/accountService');
-    await loadLocalProgress();
-    expect(mocks.store.get).toHaveBeenCalledWith('A');
+  it('restores the saved account with its display name and email', async () => {
+    const { sessionNavigation } = await import('../src/account/session');
+    expect(sessionNavigation.getSnapshot()).toMatchObject({ session, isGuest: false });
   });
   it('uses the new account after account switching', async () => {
     const { saveSuccessfulGame } = await import('../src/progress/progressService');
@@ -96,14 +97,14 @@ describe('restored session and progress coordination', () => {
     expect(mocks.secure.setItemAsync).toHaveBeenCalledWith('puzzlequiz.auth-session', JSON.stringify(session));
     expect(mocks.sync).toHaveBeenCalledWith(session);
   });
-  it('signs out locally and subsequently reads guest progress', async () => {
-    const { signOut, loadLocalProgress } = await import('../src/account/accountService');
+  it('signs out locally and leaves no account data after restart', async () => {
+    const { signOut } = await import('../src/account/accountService');
     await signOut();
     expect(mocks.secure.deleteItemAsync).toHaveBeenCalledWith('puzzlequiz.auth-session');
     mocks.secure.getItemAsync.mockResolvedValue(null);
-    await (await import('../src/account/session')).sessionNavigation.restore();
-    await loadLocalProgress();
-    expect(mocks.store.get).toHaveBeenCalledWith('guest');
+    const { sessionNavigation } = await import('../src/account/session');
+    await sessionNavigation.restore();
+    expect(sessionNavigation.getSnapshot()).toMatchObject({ session: null });
   });
 });
 

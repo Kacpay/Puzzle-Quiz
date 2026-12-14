@@ -49,6 +49,24 @@ async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
           PRAGMA user_version = 2;
         `);
       }
+      if ((version?.user_version ?? 0) < 3) {
+        await transaction.execAsync(`
+          CREATE TABLE IF NOT EXISTS game_attempts (
+            account_id TEXT NOT NULL,
+            id TEXT NOT NULL,
+            board_id TEXT NOT NULL,
+            finished_at TEXT NOT NULL,
+            correct_answers INTEGER NOT NULL,
+            errors INTEGER NOT NULL,
+            quiz_revealed_pieces INTEGER NOT NULL,
+            total_pieces INTEGER NOT NULL,
+            max_errors INTEGER NOT NULL,
+            pending_sync INTEGER NOT NULL CHECK (pending_sync IN (0, 1)),
+            PRIMARY KEY (account_id, id)
+          );
+          PRAGMA user_version = 3;
+        `);
+      }
     });
     return database;
   } catch (error) {

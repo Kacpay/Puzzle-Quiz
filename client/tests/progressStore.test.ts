@@ -32,8 +32,8 @@ function createAdapter(database: DatabaseSync) {
   return connection;
 }
 const result: GameResult = {
-  boardId: 'board-1', score: 100, isSuccess: true, revealedPieces: 1,
-  totalPieces: 1, errors: 0, penalty: 0, completionBonus: 0,
+  boardId: 'board-1', score: 100, isSuccess: true,
+  totalPieces: 1, errors: 0, penalty: 0,
 };
 beforeEach(() => {
   vi.resetModules();
@@ -51,7 +51,8 @@ describe('SQLite progress storage', () => {
     sessionBridge.sync.mockRejectedValue(new Error(message));
     await (await import('../src/account/session')).sessionNavigation.restore();
     const { saveSuccessfulGame } = await import('../src/progress/progressService');
-    await expect(saveSuccessfulGame(result)).resolves.toMatchObject({ syncStatus: 'pending' });
+    await saveSuccessfulGame(result);
+    expect(sessionBridge.sync).toHaveBeenCalledWith({ userId: 'A', accessToken: 'token' });
     const { localProgressStore: store } = await import('../src/progress/progressStore');
     expect((await store.get('A')).completedBoards).toHaveLength(1);
     expect(sql.prepare('SELECT * FROM pending_completions').all()).toEqual([{ account_id: 'A', board_id: 'board-1' }]);
@@ -113,7 +114,8 @@ describe('SQLite progress storage', () => {
     expect((await store.get('A')).pointsEntries[0].points).toBe(150);
     expect((await store.get('guest')).completedBoards[0].boardId).toBe('guest-board');
     expect(sql.prepare('SELECT * FROM pending_completions').all()).toEqual([{ account_id: 'A', board_id: 'old-board' }]);
-    expect(sql.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
+    expect(sql.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
+    expect(sql.prepare('SELECT * FROM game_attempts').all()).toEqual([]);
   });
 });
 

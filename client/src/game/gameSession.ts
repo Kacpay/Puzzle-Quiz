@@ -6,6 +6,8 @@ export type GameSession = {
   questions: readonly Question[];
   currentQuestionIndex: number;
   errors: number;
+  correctAnswers: number;
+  quizRevealedPieces: number;
   penalty: number;
   score: number;
   /** Licznik dla widoku, aktualizowany razem z listą odsłoniętych pól. */
@@ -15,8 +17,6 @@ export type GameSession = {
   status: GameStatus;
   result?: GameResult;
 };
-
-export type GameState = GameSession;
 
 export const getTotalPieces = (board: Board) => board.grid.rows * board.grid.columns;
 
@@ -36,6 +36,8 @@ export const createGameSession = (board: Board, boardQuestions: readonly Questio
   questions: boardQuestions,
   currentQuestionIndex: 0,
   errors: 0,
+  correctAnswers: 0,
+  quizRevealedPieces: 0,
   penalty: 0,
   score: 0,
   revealedPieces: 0,
@@ -59,15 +61,13 @@ export const selectRandomUnrevealedPiece = (
   return available[index];
 };
 
-const makeResult = (session: GameSession, isSuccess: boolean, completionBonus: number): GameResult => ({
+const makeResult = (session: GameSession, isSuccess: boolean): GameResult => ({
   boardId: session.board.id,
   score: session.score,
-  revealedPieces: session.revealedPieces,
   totalPieces: getTotalPieces(session.board),
   isSuccess,
   errors: session.errors,
   penalty: session.penalty,
-  completionBonus,
 });
 
 function recordError(session: GameSession, penalty: number, config: GameConfig): GameSession {
@@ -75,7 +75,7 @@ function recordError(session: GameSession, penalty: number, config: GameConfig):
   const score = Math.max(0, session.score - penalty);
   const next = { ...session, errors, score, penalty: session.penalty + penalty };
   if (errors < config.maxErrors) return next;
-  return { ...next, status: 'failure', result: makeResult(next, false, 0) };
+  return { ...next, status: 'failure', result: makeResult(next, false) };
 }
 
 // Odsłonięcie pola przez quiz lub ułożenie puzzla zmienia pytanie.
@@ -93,7 +93,7 @@ function revealPiece(session: GameSession, pieceId: number, points: number, conf
     score: session.score + points + bonus,
   };
   if (!isSuccess) return next;
-  return { ...next, status: 'success', result: makeResult(next, true, bonus) };
+  return { ...next, status: 'success', result: makeResult(next, true) };
 }
 
 function isAvailablePiece(session: GameSession, pieceId: number): boolean {
@@ -102,7 +102,7 @@ function isAvailablePiece(session: GameSession, pieceId: number): boolean {
 }
 
 /**
- * Wylicza stan próby po odpowiedzi, ułożeniu puzzla lub ponowieniu.
+ * Wylicza stan próby po odpowiedzi lub próbie ułożenia puzzla.
  * Zwraca ten sam obiekt, gdy zdarzenie zostaje pominięte, co pozwala useGameSession pominąć informację zwrotną.
  */
 export const reduceGameSession = (
@@ -111,11 +111,6 @@ export const reduceGameSession = (
   config: GameConfig,
   random: RandomSource = Math.random,
 ): GameSession => {
-  if (event.type === 'retry') {
-    return session.status === 'failure'
-      ? createGameSession(session.board, shuffleItems(session.questions, random))
-      : session;
-  }
   if (session.status !== 'active') return session;
 
   if (event.type === 'puzzle_placed') {
@@ -135,7 +130,12 @@ export const reduceGameSession = (
   }
 
   const piece = selectRandomUnrevealedPiece(getTotalPieces(session.board), session.revealedPieceIds, random);
-  return piece === null ? session : revealPiece(session, piece, config.pointsPerCorrectAnswer, config);
+  // Liczniki quizu aktualizujemy przed odsłonięciem pola, które może zakończyć próbę.
+  return piece === null ? session : revealPiece({
+    ...session,
+    correctAnswers: session.correctAnswers + 1,
+    quizRevealedPieces: session.quizRevealedPieces + 1,
+  }, piece, config.pointsPerCorrectAnswer, config);
 };
 
 export const submitAnswer = (
@@ -144,14 +144,3 @@ export const submitAnswer = (
   config: GameConfig,
   random?: RandomSource,
 ): GameSession => reduceGameSession(session, { type: 'answer_submitted', answer }, config, random);
-
-export const createPreviewResult = (board: Board, success: boolean, score: number): GameResult => ({
-  boardId: board.id,
-  score,
-  revealedPieces: success ? getTotalPieces(board) : 0,
-  totalPieces: getTotalPieces(board),
-  isSuccess: success,
-  errors: 0,
-  penalty: 0,
-  completionBonus: 0,
-});

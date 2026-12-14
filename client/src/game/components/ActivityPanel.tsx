@@ -7,12 +7,14 @@ import { gameStyles, type GameTheme } from '../gameTheme';
 
 const views = ['Quiz', 'Puzzle'] as const;
 
-type Props = { theme: GameTheme; interactionLocked?: boolean } & (
-  | { quiz: ReactNode; puzzles: ReactNode; notice?: never }
-  | { notice: ReactNode; quiz?: never; puzzles?: never }
-);
+type Props = {
+  theme: GameTheme;
+  interactionLocked?: boolean;
+  quiz: ReactNode;
+  puzzles: ReactNode;
+};
 
-export function ActivityPanel({ theme, quiz, puzzles, notice, interactionLocked }: Props) {
+export function ActivityPanel({ theme, quiz, puzzles, interactionLocked }: Props) {
   const [selected, setSelected] = useState(0);
   const selectedPage = useRef(0);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -95,67 +97,59 @@ export function ActivityPanel({ theme, quiz, puzzles, notice, interactionLocked 
 
   return (
     <View style={styles.activity}>
-      {notice === undefined && (
-        <View accessibilityRole="tablist" style={styles.switcher}>
-          {views.map((name, index) => {
-            const isSelected = selected === index;
-            return (
-              <View key={name} style={styles.tabTouchArea}>
-                <BrassButton
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: isSelected, disabled: interactionLocked }}
-                  disabled={interactionLocked}
-                  hitSlop={5}
-                  onPress={() => { if (!swiping.current && selectedPage.current !== index) settleOn(index); }}
-                  palette={theme.buttons}
-                  emphasized={isSelected}
-                  style={styles.tab}
-                >
-                  <Text style={[styles.label, isSelected && styles.selectedLabel]}>{name}</Text>
-                </BrassButton>
-              </View>
-            );
-          })}
-        </View>
-      )}
+      <View accessibilityRole="tablist" style={styles.switcher}>
+        {views.map((name, index) => {
+          const isSelected = selected === index;
+          return (
+            <View key={name} style={styles.tabTouchArea}>
+              <BrassButton
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isSelected, disabled: interactionLocked }}
+                disabled={interactionLocked}
+                hitSlop={5}
+                onPress={() => { if (!swiping.current && selectedPage.current !== index) settleOn(index); }}
+                palette={theme.buttons}
+                emphasized={isSelected}
+                style={styles.tab}
+              >
+                <Text style={[styles.label, isSelected && styles.selectedLabel]}>{name}</Text>
+              </BrassButton>
+            </View>
+          );
+        })}
+      </View>
       <View
-        {...(notice === undefined && !interactionLocked ? swipe.panHandlers : undefined)}
+        {...(!interactionLocked ? swipe.panHandlers : undefined)}
         style={[gameStyles.glass, styles.activity, { backgroundColor: theme.glass, borderColor: theme.border }]}
       >
-        {notice === undefined ? (
-          <View
-            onLayout={({ nativeEvent: { layout } }) => {
-              measuredWidth.current = layout.width;
-              setViewportWidth(layout.width);
-            }}
-            style={styles.activity}
-          >
-            <Animated.View style={[styles.track, { transform: [{ translateX }] }]}>
-              {[quiz, puzzles].map((content, index) => (
-                <View
-                  key={views[index]}
-                  pointerEvents={index === selected ? 'auto' : 'none'}
-                  accessibilityElementsHidden={index !== selected}
-                  importantForAccessibility={index === selected ? 'auto' : 'no-hide-descendants'}
+        <View
+          onLayout={({ nativeEvent: { layout } }) => {
+            measuredWidth.current = layout.width;
+            setViewportWidth(layout.width);
+          }}
+          style={styles.activity}
+        >
+          <Animated.View style={[styles.track, { transform: [{ translateX }] }]}>
+            {[quiz, puzzles].map((content, index) => (
+              <View
+                key={views[index]}
+                pointerEvents={index === selected ? 'auto' : 'none'}
+                accessibilityElementsHidden={index !== selected}
+                importantForAccessibility={index === selected ? 'auto' : 'no-hide-descendants'}
+                style={styles.activity}
+              >
+                <ScrollView
+                  directionalLockEnabled
+                  scrollEnabled={!interactionLocked && index === selected}
                   style={styles.activity}
+                  contentContainerStyle={styles.content}
                 >
-                  <ScrollView
-                    directionalLockEnabled
-                    scrollEnabled={!interactionLocked && index === selected}
-                    style={styles.activity}
-                    contentContainerStyle={styles.content}
-                  >
-                    {content}
-                  </ScrollView>
-                </View>
-              ))}
-            </Animated.View>
-          </View>
-        ) : (
-          <ScrollView style={styles.activity} contentContainerStyle={styles.content}>
-            {notice}
-          </ScrollView>
-        )}
+                  {content}
+                </ScrollView>
+              </View>
+            ))}
+          </Animated.View>
+        </View>
       </View>
     </View>
   );

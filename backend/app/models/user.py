@@ -17,4 +17,5 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     completed_boards = relationship("CompletedBoard", back_populates="user", cascade="all, delete-orphan")
     points_entries = relationship("PointsEntry", back_populates="user", cascade="all, delete-orphan")
+    game_attempts = relationship("GameAttempt", back_populates="user", cascade="all, delete-orphan")
     sessions = relationship("UserSession", back_populates="user", cascade="all, delete-orphan")

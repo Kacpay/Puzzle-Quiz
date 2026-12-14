@@ -19,7 +19,6 @@ export type Board = {
   categoryId: string;
   name: string;
   description: string;
-  image: string;
   pieceImages?: readonly ImageRequireSource[];
   /** Niższy próg niż liczba pól dopuszcza plansze wymagające ręcznego układania. */
   minimumQuestionCount?: number;
@@ -52,4 +51,10 @@ export type AchievementCondition =
   | { type: 'grid_formats'; requiredSizes: readonly number[] }
   | { type: 'completed_category'; categoryId: string }
   | { type: 'started_categories'; requiredCount: number }
-  | { type: 'completed_categories'; requiredCount: number };
+  | { type: 'completed_categories'; requiredCount: number }
+  | {
+      type: 'completed_attempt';
+      method?: 'manual' | 'quiz' | 'mixed' | 'balanced';
+      errors?: number;
+      remainingAttempts?: number;
+    };

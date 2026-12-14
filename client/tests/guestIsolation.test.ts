@@ -13,6 +13,8 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('../src/progress/progressStore', () => ({ GUEST_ACCOUNT_ID: 'guest', localProgressStore: mocks.store }));
 const account = { userId: 'A', accessToken: 'token-A' };
+const accountDetails = { displayName: 'Account A', email: 'a@example.com' };
+const loginResponse = { user_id: 'A', access_token: 'token-A', display_name: accountDetails.displayName, email: accountDetails.email };
 const empty = (): LocalProgress => ({ completedBoards: [], pointsEntries: [] });
 const result = { boardId: 'board', score: 100, isSuccess: true } as GameResult;
 let saved: string | null;
@@ -48,7 +50,7 @@ describe('guest isolation with real session, API and synchronization modules', (
     vi.mocked(fetch).mockImplementation(async (url, init) => {
       const path = String(url).split('/api/v1')[1];
       calls.push({ path, token: new Headers(init?.headers).get('Authorization') });
-      const body = path === '/auth/login' ? { user_id: 'A', access_token: 'token-A' }
+      const body = path === '/auth/login' ? loginResponse
         : path === '/progress' ? {
           completed_boards: [{ id: 'one', board_id: 'board', completed_at: 'now' }],
           points: [{ id: 'two', board_id: 'board', points: 100, earned_at: 'now' }],
@@ -56,7 +58,7 @@ describe('guest isolation with real session, API and synchronization modules', (
       return new Response(JSON.stringify(body), { status: 200 });
     });
     const { authenticate } = await import('../src/account/accountService');
-    await expect(authenticate({ email: 'a@example.com', password: 'password' }, false)).resolves.toEqual(account);
+    await expect(authenticate({ email: 'a@example.com', password: 'password' }, false)).resolves.toEqual({ ...account, ...accountDetails });
     expect(calls).toEqual([
       { path: '/auth/login', token: null },
       { path: '/progress/completed-boards', token: 'Bearer token-A' },
@@ -65,7 +67,7 @@ describe('guest isolation with real session, API and synchronization modules', (
     ]);
     expect(mocks.store.acknowledge).toHaveBeenCalledWith('board', 100, 'A');
     expect(mocks.store.getPending).toHaveBeenCalledWith('A');
-    expect(nav.getSnapshot()).toMatchObject({ session: account, isGuest: false });
+    expect(nav.getSnapshot()).toMatchObject({ session: { ...account, ...accountDetails }, isGuest: false });
   });
 
   it('rejects an old response even when switching away and back to identical account credentials', async () => {
@@ -84,7 +86,7 @@ describe('guest isolation with real session, API and synchronization modules', (
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('makes zero fetch calls at startup, foreground, polling, profile and completion', async () => {
+  it('makes zero fetch calls at startup, foreground, polling and completion', async () => {
     const { sessionNavigation: nav } = await setup();
     nav.enterGuest();
     stop = (await import('../src/progress/autoSync')).startProgressSync();
@@ -92,11 +94,8 @@ describe('guest isolation with real session, API and synchronization modules', (
     const listener = mocks.subscribe.mock.calls[0][1];
     listener('background'); listener('active');
     await vi.advanceTimersByTimeAsync(0);
-    const { loadAccountProgress } = await import('../src/account/accountService');
-    await expect(loadAccountProgress()).resolves.toEqual({ profile: null, progress: empty() });
     const { saveSuccessfulGame } = await import('../src/progress/progressService');
-    await expect(saveSuccessfulGame(result)).resolves.toMatchObject({ syncStatus: 'local' });
-    expect(mocks.store.get).toHaveBeenCalledWith('guest');
+    await saveSuccessfulGame(result);
     expect(mocks.store.recordSuccessfulGame).toHaveBeenCalledWith(result, 'guest');
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -104,7 +103,6 @@ describe('guest isolation with real session, API and synchronization modules', (
   it('rejects protected API calls without a session before reaching fetch', async () => {
     await setup();
     const { apiClient } = await import('../src/services/api/client');
-    await expect(apiClient.getProfile()).rejects.toThrow();
     await expect(apiClient.getProgress(account)).rejects.toThrow();
     await expect(apiClient.syncProgress({ completed_boards: [{ board_id: 'board' }], points: [] }, account)).rejects.toThrow();
     expect(fetch).not.toHaveBeenCalled();
@@ -116,7 +114,7 @@ describe('guest isolation with real session, API and synchronization modules', (
     apiClient.setSession(account);
     nav.enterGuest();
     expect(saved).toBeNull();
-    await expect(apiClient.getProfile()).rejects.toThrow();
+    await expect(apiClient.getProgress(account)).rejects.toThrow();
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -144,33 +142,15 @@ describe('guest isolation with real session, API and synchronization modules', (
     expect(saved).toBeNull();
   });
 
-  it('ignores a late profile response after switching accounts', async () => {
-    saved = JSON.stringify(account);
-    const { accountSessionStore: store } = await setup();
-    let finish!: (response: Response) => void;
-    vi.mocked(fetch).mockImplementation((url) => String(url).endsWith('/profile')
-      ? new Promise(resolve => { finish = resolve; })
-      : Promise.resolve(new Response(JSON.stringify({ completed_boards: [], points: [] }), { status: 200 })));
-    const { loadAccountProgress } = await import('../src/account/accountService');
-    const operation = loadAccountProgress();
-    const rejected = expect(operation).rejects.toThrow();
-    await vi.advanceTimersByTimeAsync(0);
-    await store.set({ userId: 'B', accessToken: 'token-B' });
-    finish(new Response(JSON.stringify({ display_name: 'Account A' }), { status: 200 }));
-    await rejected;
-    expect(JSON.parse(saved!).userId).toBe('B');
-    expect(mocks.store.get.mock.calls.every(([id]) => id !== 'guest')).toBe(true);
-  });
-
   it.each(['offline', 'expired'])('keeps account identity and local progress after %s', async failure => {
     saved = JSON.stringify(account);
     const { sessionNavigation: nav } = await setup();
     if (failure === 'expired') vi.mocked(fetch).mockResolvedValue(new Response('{}', { status: 401 }));
-    const { loadAccountProgress, loadLocalProgress } = await import('../src/account/accountService');
-    await expect(loadAccountProgress()).rejects.toThrow();
-    await expect(loadLocalProgress()).resolves.toEqual(empty());
+    const { synchronizeProgress } = await import('../src/progress/syncProgress');
+    await expect(synchronizeProgress(account)).rejects.toThrow();
     expect(nav.getSnapshot()).toMatchObject({ session: account, isGuest: false });
-    expect(mocks.store.get).toHaveBeenLastCalledWith('A');
+    expect(mocks.store.getPending).toHaveBeenCalledWith('A');
+    expect(mocks.store.replace).not.toHaveBeenCalled();
     expect(mocks.secure.deleteItemAsync).not.toHaveBeenCalled();
   });
 
@@ -197,7 +177,7 @@ describe('guest isolation with real session, API and synchronization modules', (
     const operation = authenticate({ email: 'a@example.com', password: 'password' }, false);
     const rejected = expect(operation).rejects.toThrow();
     nav.enterGuest();
-    finish(new Response(JSON.stringify({ user_id: 'A', access_token: 'token-A' }), { status: 200 }));
+    finish(new Response(JSON.stringify(loginResponse), { status: 200 }));
     await rejected;
     expect(saved).toBeNull();
     expect(nav.getSnapshot()).toMatchObject({ session: null, isGuest: true });

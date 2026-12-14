@@ -2,6 +2,7 @@ import type { LocalProgress } from '../models/progress';
 import { apiClient, type AuthResponse } from '../services/api/client';
 import { GUEST_ACCOUNT_ID, localProgressStore } from './progressStore';
 import { captureSessionState, assertCurrentSessionState } from '../account/session';
+import { toBackendGameAttempt } from '../services/api/progressContract';
 
 const inFlight = new WeakMap<object, Promise<LocalProgress>>();
 
@@ -10,9 +11,12 @@ async function sync(session: AuthResponse, identity: ReturnType<typeof captureSe
   const pending = await localProgressStore.getPending(accountId);
   assertCurrentSessionState(identity);
   if (pending.length) {
+    const completions = pending.filter(entry => !entry.attempt);
+    const attempts = pending.flatMap(entry => entry.attempt ? [toBackendGameAttempt(entry.attempt)] : []);
     await apiClient.syncProgress({
-      completed_boards: pending.map(entry => ({ board_id: entry.boardId })),
-      points: pending.flatMap(entry => entry.points === undefined ? [] : [{ board_id: entry.boardId, points: entry.points }]),
+      completed_boards: completions.map(entry => ({ board_id: entry.boardId })),
+      points: completions.flatMap(entry => entry.points === undefined ? [] : [{ board_id: entry.boardId, points: entry.points }]),
+      ...(attempts.length ? { game_attempts: attempts } : {}),
     }, session);
   }
   assertCurrentSessionState(identity);
@@ -23,10 +27,16 @@ async function sync(session: AuthResponse, identity: ReturnType<typeof captureSe
   assertCurrentSessionState(identity);
   const completed = new Set(remote.completedBoards.map(board => board.boardId));
   const scores = new Map(remote.pointsEntries.map(entry => [entry.boardId, entry.points]));
+  const attemptIds = new Set(remote.gameAttempts?.map(attempt => attempt.id));
   // Wpis opuszcza kolejkę po potwierdzeniu ukończenia i co najmniej takiego wyniku, jaki wysłano.
   let confirmed = true;
   for (const entry of pending) {
     assertCurrentSessionState(identity);
+    if (entry.attempt) {
+      // replace usuwa znacznik oczekiwania tylko dla rozgrywek zwróconych przez serwer.
+      if (!attemptIds.has(entry.attempt.id)) confirmed = false;
+      continue;
+    }
     const score = scores.get(entry.boardId);
     if (completed.has(entry.boardId) && (entry.points === undefined || (score !== undefined && score >= entry.points))) {
       await localProgressStore.acknowledge(entry.boardId, score, accountId);

@@ -43,7 +43,13 @@ def register(payload: RegisterRequest, db: Session) -> LoginResponse:
     db.refresh(user)
     token, _ = create_session(user.id, db)
     db.commit()
-    return LoginResponse(access_token=token, token_type="bearer", user_id=user.id)
+    return LoginResponse(
+        access_token=token,
+        token_type="bearer",
+        user_id=user.id,
+        display_name=user.display_name,
+        email=user.email,
+    )
 
 
 def login(payload: LoginRequest, db: Session) -> LoginResponse:
@@ -57,6 +63,8 @@ def login(payload: LoginRequest, db: Session) -> LoginResponse:
         access_token=token,
         token_type="bearer",
         user_id=user.id,
+        display_name=user.display_name,
+        email=user.email,
     )
 
 

@@ -1,5 +1,6 @@
 import type {
   CompletedBoard,
+  GameAttempt,
   LocalProgress,
   PointsEntry,
 } from '../../models/progress';
@@ -21,25 +22,42 @@ export type BackendPointsEntry = {
 export type BackendProgressResponse = {
   completed_boards: BackendCompletedBoard[];
   points: BackendPointsEntry[];
+  game_attempts?: BackendGameAttempt[];
 };
 
-/** Klient API rozdziela te dane na żądania POST /completed-boards i POST /points. */
+export type BackendGameAttempt = {
+  id: string;
+  board_id: string;
+  finished_at: string;
+  correct_answers: number;
+  errors: number;
+  quiz_revealed_pieces: number;
+  total_pieces: number;
+  max_errors: number;
+};
+
+/** Klient API rozdziela postęp na żądania zapisu ukończeń, punktów i rozgrywek. */
 export type BackendProgressSyncPayload = {
   completed_boards: Array<{ board_id: string }>;
   points: Array<{ board_id: string; points: number }>;
+  game_attempts?: BackendGameAttempt[];
 };
 
-export function toBackendProgressPayload(
-  progress: LocalProgress,
-): BackendProgressSyncPayload {
+export function toBackendGameAttempt(attempt: GameAttempt): BackendGameAttempt {
   return {
-    completed_boards: uniqueCompletedBoards(progress.completedBoards).map(
-      ({ boardId }) => ({ board_id: boardId }),
-    ),
-    points: bestPoints(progress.pointsEntries).map(({ boardId, points }) => ({
-      board_id: boardId,
-      points,
-    })),
+    id: attempt.id, board_id: attempt.boardId, finished_at: attempt.finishedAt,
+    correct_answers: attempt.correctAnswers, errors: attempt.errors,
+    quiz_revealed_pieces: attempt.quizRevealedPieces, total_pieces: attempt.totalPieces,
+    max_errors: attempt.maxErrors,
+  };
+}
+
+function toLocalGameAttempt(attempt: BackendGameAttempt): GameAttempt {
+  return {
+    id: attempt.id, boardId: attempt.board_id, finishedAt: attempt.finished_at,
+    correctAnswers: attempt.correct_answers, errors: attempt.errors,
+    quizRevealedPieces: attempt.quiz_revealed_pieces, totalPieces: attempt.total_pieces,
+    maxErrors: attempt.max_errors,
   };
 }
 
@@ -51,6 +69,7 @@ export function fromBackendProgress(
       response.completed_boards.map(toLocalCompletedBoard),
     ),
     pointsEntries: bestPoints(response.points.map(toLocalPointsEntry)),
+    ...(response.game_attempts?.length ? { gameAttempts: response.game_attempts.map(toLocalGameAttempt) } : {}),
   };
 }
 

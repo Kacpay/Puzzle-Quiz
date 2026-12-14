@@ -46,7 +46,6 @@ export const boards: Board[] = [
     categoryId: 'science',
     name: 'Układ słoneczny',
     description: 'Odsłoń ilustrację planet naszego układu.',
-    image: 'solar-system',
     pieceImages: [solarTopLeft, solarTopRight, solarBottomLeft, solarBottomRight],
     grid: { rows: 2, columns: 2 },
   },
@@ -55,7 +54,6 @@ export const boards: Board[] = [
     categoryId: 'history',
     name: 'Starożytny Egipt',
     description: 'Odkryj tajemnice cywilizacji nad Nilem.',
-    image: 'ancient-egypt',
     pieceImages: [egyptTopLeft, egyptTopRight, egyptBottomLeft, egyptBottomRight],
     grid: { rows: 2, columns: 2 },
   },
@@ -65,7 +63,6 @@ export const boards: Board[] = [
     categoryId: 'science',
     name: 'Błękitna Planeta',
     description: 'Poznaj Ziemię jako planetę, jej ruchy i miejsce w Układzie Słonecznym.',
-    image: 'blue-planet',
     pieceImages: [
       earthPiece0, earthPiece1, earthPiece2, earthPiece3,
       earthPiece4, earthPiece5, earthPiece6, earthPiece7,
@@ -80,7 +77,6 @@ export const boards: Board[] = [
     categoryId: 'history',
     name: 'Dar Nilu',
     description: 'Odkryj tajemnice starożytnego Egiptu, jego monumentalnych budowli i życia nad Nilem.',
-    image: 'gift-of-the-nile',
     pieceImages: [
       nilePiece0, nilePiece1, nilePiece2, nilePiece3,
       nilePiece4, nilePiece5, nilePiece6, nilePiece7,

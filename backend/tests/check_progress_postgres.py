@@ -26,11 +26,12 @@ def main():
         assert engine.dialect.name == "postgresql", "PostgreSQL is required"
         if action == "preflight":
             with engine.connect() as connection:
-                assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003_best_points"
+                assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0004_game_attempts"
                 indexes = inspect(connection).get_indexes("points_entries")
                 assert any(index["name"] == "uq_points_entries_user_board" and index["unique"]
                            and index["column_names"] == ["user_id", "board_id"] for index in indexes)
-            print(json.dumps({"database": "postgresql", "revision": "0003_best_points", "unique_index": True}))
+                assert inspect(connection).get_pk_constraint("game_attempts")["constrained_columns"] == ["user_id", "id"]
+            print(json.dumps({"database": "postgresql", "revision": "0004_game_attempts", "unique_index": True}))
         elif action in {"inspect", "cleanup"}:
             with Session(engine) as db:
                 result = []

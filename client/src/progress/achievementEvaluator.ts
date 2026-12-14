@@ -1,4 +1,5 @@
 import type { Achievement, AchievementCondition } from '../models/content';
+import type { GameAttempt } from '../models/progress';
 import type { CategoryProgress, PlayerStatistics } from './playerStatistics';
 
 export type AchievementStatus = {
@@ -10,7 +11,21 @@ function isCategoryCompleted(category: CategoryProgress): boolean {
   return category.totalBoardsCount > 0 && category.completedBoardsCount === category.totalBoardsCount;
 }
 
-function isConditionMet(condition: AchievementCondition, statistics: PlayerStatistics): boolean {
+function matchesAttempt(condition: Extract<AchievementCondition, { type: 'completed_attempt' }>, attempt: GameAttempt): boolean {
+  const quiz = attempt.quizRevealedPieces;
+  const manual = attempt.totalPieces - quiz;
+  if (condition.errors !== undefined && attempt.errors !== condition.errors) return false;
+  if (condition.remainingAttempts !== undefined && attempt.maxErrors - attempt.errors !== condition.remainingAttempts) return false;
+  switch (condition.method) {
+    case 'manual': return quiz === 0;
+    case 'quiz': return manual === 0;
+    case 'mixed': return quiz > 0 && manual > 0;
+    case 'balanced': return quiz === manual;
+    default: return true;
+  }
+}
+
+function isConditionMet(condition: AchievementCondition, statistics: PlayerStatistics, attempts: readonly GameAttempt[]): boolean {
   switch (condition.type) {
     case 'completed_boards':
       return statistics.completedBoardsCount >= condition.requiredCount;
@@ -31,13 +46,17 @@ function isConditionMet(condition: AchievementCondition, statistics: PlayerStati
       return statistics.categoryProgress.filter(category => category.completedBoardsCount > 0).length >= condition.requiredCount;
     case 'completed_categories':
       return statistics.categoryProgress.filter(isCategoryCompleted).length >= condition.requiredCount;
+    case 'completed_attempt':
+      // Wszystkie warunki osiągnięcia muszą zostać spełnione w tej samej rozgrywce.
+      return attempts.some(attempt => matchesAttempt(condition, attempt));
   }
 }
 
 /** Ocenia wszystkie definicje na podstawie statystyk aktualnego katalogu, bez utrwalania odblokowań. */
-export function evaluateAchievements(achievements: readonly Achievement[], statistics: PlayerStatistics): AchievementStatus[] {
+export function evaluateAchievements(achievements: readonly Achievement[], statistics: PlayerStatistics,
+  attempts: readonly GameAttempt[] = []): AchievementStatus[] {
   return achievements.map(achievement => ({
     achievement,
-    unlocked: isConditionMet(achievement.condition, statistics),
+    unlocked: isConditionMet(achievement.condition, statistics, attempts),
   }));
 }

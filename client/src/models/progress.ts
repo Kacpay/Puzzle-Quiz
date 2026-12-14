@@ -9,7 +9,19 @@ export type PointsEntry = {
   earnedAt: string;
 };
 
+export type GameAttempt = {
+  id: string;
+  boardId: string;
+  finishedAt: string;
+  correctAnswers: number;
+  errors: number;
+  quizRevealedPieces: number;
+  totalPieces: number;
+  maxErrors: number;
+};
+
 export type LocalProgress = {
   completedBoards: CompletedBoard[];
   pointsEntries: PointsEntry[];
+  gameAttempts?: GameAttempt[];
 };

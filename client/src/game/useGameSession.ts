@@ -1,5 +1,6 @@
 import { useCallback, useReducer, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { uuid } from 'expo-modules-core';
 
 import { contentCatalog } from '../content/catalog';
 import { answerFeedbackMs, gameConfig, puzzlePlacementFeedbackMs } from '../config/gameConfig';
@@ -84,6 +85,7 @@ export function useGameSession(boardId: string) {
   const [saveAttempt, retry] = useReducer((attempt: number) => attempt + 1, 0);
   const saveOperation = useRef<{
     result: GameResult;
+    savedResult: GameResult;
     attempt: number;
     promise: ReturnType<typeof saveSuccessfulGame>;
   } | null>(null);
@@ -105,16 +107,31 @@ export function useGameSession(boardId: string) {
   }, [feedback, playerIdentity]));
 
   useFocusEffect(useCallback(() => {
-    if (!result?.isSuccess || !isCurrentPlayer()) return;
+    if (!result?.isSuccess || !session || !isCurrentPlayer()) return;
     let active = true;
     setSaveState({ status: 'saving' });
     // Ponawiane uruchomienie efektu w Strict Mode korzysta z tej samej operacji zapisu.
     if (saveOperation.current?.result !== result || saveOperation.current.attempt !== saveAttempt) {
+      // Ponowienie zapisu zachowuje identyfikator i metadane tej samej ukończonej rozgrywki.
+      const savedResult = saveOperation.current?.result === result ? saveOperation.current.savedResult : {
+        ...result,
+        attempt: {
+          id: uuid.v4(),
+          boardId: result.boardId,
+          finishedAt: new Date().toISOString(),
+          correctAnswers: session.correctAnswers,
+          errors: result.errors,
+          quizRevealedPieces: session.quizRevealedPieces,
+          totalPieces: result.totalPieces,
+          maxErrors: gameConfig.maxErrors,
+        },
+      };
       saveOperation.current = {
         result,
+        savedResult,
         attempt: saveAttempt,
         // GameScreen może przejść do wyniku po zapisie lokalnym, podczas gdy synchronizacja trwa dalej.
-        promise: saveSuccessfulGame(result, { waitForSync: false }),
+        promise: saveSuccessfulGame(savedResult),
       };
     }
     void saveOperation.current.promise.then(
@@ -129,7 +146,7 @@ export function useGameSession(boardId: string) {
       },
     );
     return () => { active = false; };
-  }, [result, saveAttempt, isCurrentPlayer]));
+  }, [result, session, saveAttempt, isCurrentPlayer]));
 
   const answerFeedback = feedback?.kind === 'answer' ? feedback : undefined;
   // QuizPanel wyświetla poprzednie pytanie, dopóki widoczne jest oznaczenie odpowiedzi.
