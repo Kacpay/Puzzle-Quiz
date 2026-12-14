@@ -15,17 +15,14 @@ export type GameAnswer = string;
 
 export type GameEvent =
   | { type: 'answer_submitted'; answer: GameAnswer }
-  | { type: 'puzzle_placed'; pieceId: number; fieldId: number }
-  | { type: 'retry' };
+  | { type: 'puzzle_placed'; pieceId: number; fieldId: number };
 
 export type GameResult = {
   attempt?: GameAttempt;
   boardId: string;
   score: number;
-  revealedPieces: number;
   totalPieces: number;
   isSuccess: boolean;
   errors: number;
   penalty: number;
-  completionBonus: number;
 };

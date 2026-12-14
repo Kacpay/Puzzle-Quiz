@@ -4,7 +4,6 @@ export const colors = {
   background: '#101827',
   surface: '#1B2940',
   primary: '#55D6BE',
-  secondary: '#FFCC66',
   text: '#F5F7FA',
   muted: '#AAB7C8',
   danger: '#FF7676',

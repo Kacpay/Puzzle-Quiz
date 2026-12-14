@@ -17,15 +17,15 @@ export type RegistrationCredentials = Credentials & {
 export type AuthResponse = {
   accessToken: string;
   userId: string;
+  displayName?: string;
+  email?: string;
 };
 
-export type ProfileResponse = {
-  id: string;
-  email: string;
+type BackendAuthResponse = {
+  access_token: string;
+  user_id: string;
   display_name: string;
-  created_at: string;
-  completed_boards_count: number;
-  total_points: number;
+  email: string;
 };
 
 export type ProgressSyncPayload = BackendProgressSyncPayload;
@@ -33,7 +33,6 @@ export type ProgressSyncPayload = BackendProgressSyncPayload;
 export interface ApiClient {
   register(credentials: RegistrationCredentials): Promise<AuthResponse>;
   login(credentials: Credentials): Promise<AuthResponse>;
-  getProfile(requestSession?: AuthResponse): Promise<ProfileResponse>;
   getProgress(requestSession?: AuthResponse): Promise<LocalProgress>;
   syncProgress(payload: ProgressSyncPayload, requestSession?: AuthResponse): Promise<void>;
   setSession(session: AuthResponse): void;
@@ -104,9 +103,18 @@ const request = async <T>(path: string, init: RequestInit = {}, requestSession =
   }
 };
 
+function fromBackendAuth(response: BackendAuthResponse): AuthResponse {
+  return {
+    accessToken: response.access_token,
+    userId: response.user_id,
+    displayName: response.display_name,
+    email: response.email,
+  };
+}
+
 export const apiClient: ApiClient = {
   async register(credentials) {
-    const response = await request<{ access_token: string; user_id: string }>('/auth/register', {
+    const response = await request<BackendAuthResponse>('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
         email: credentials.email,
@@ -114,17 +122,14 @@ export const apiClient: ApiClient = {
         display_name: credentials.displayName,
       }),
     }, null, sessionGeneration, false);
-    return { accessToken: response.access_token, userId: response.user_id };
+    return fromBackendAuth(response);
   },
   async login(credentials) {
-    const response = await request<{ access_token: string; user_id: string }>('/auth/login', {
+    const response = await request<BackendAuthResponse>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     }, null, sessionGeneration, false);
-    return { accessToken: response.access_token, userId: response.user_id };
-  },
-  async getProfile(requestSession) {
-    return request<ProfileResponse>('/profile', {}, requestSession);
+    return fromBackendAuth(response);
   },
   async getProgress(requestSession) {
     return fromBackendProgress(await request<BackendProgressResponse>('/progress', {}, requestSession));
@@ -165,5 +170,3 @@ export const apiClient: ApiClient = {
     session = null;
   },
 };
-
-export { ApiError };

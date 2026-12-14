@@ -19,7 +19,6 @@ export type Board = {
   categoryId: string;
   name: string;
   description: string;
-  image: string;
   pieceImages?: readonly ImageRequireSource[];
   /** Niższy próg niż liczba pól dopuszcza plansze wymagające ręcznego układania. */
   minimumQuestionCount?: number;

@@ -1,7 +1,3 @@
-# PuzzleQuiz
-
-Mobilna gra edukacyjna łącząca quiz tematyczny z układanką typu puzzle. Projekt powstaje w ramach pracy dyplomowej i jest obecnie na etapie prototypu.
-
 ## Idea gry
 
 Gracz wybiera kategorię oraz planszę, a następnie uzupełnia układankę. Docelowo może korzystać z dwóch powiązanych aktywności:
@@ -23,7 +19,7 @@ Obecna implementacja obejmuje:
 - lokalne definicje kategorii, plansz i pytań;
 - logikę oceny odpowiedzi, losowania odsłanianych fragmentów, punktacji oraz sukcesu i porażki;
 - układankę z obsługą gotowych fragmentów ilustracji i liczbowych puzzli oraz panel z quizem i przeciąganiem puzzli;
-- lokalny zapis postępu oraz integrację z API profilu i synchronizacji;
+- lokalny zapis postępu, synchronizację z API i odczyt danych profilu z zapisanej sesji;
 - testy wybranych reguł gry.
 
 Nawigacja korzysta z Expo Router, postęp jest zapisywany w SQLite, a token sesji w SecureStore.
@@ -56,7 +52,7 @@ Nawigacja korzysta z Expo Router, postęp jest zapisywany w SQLite, a token sesj
 | `backend/app/models/` | Modele bazodanowe SQLAlchemy |
 | `backend/app/schemas/` | Schematy Pydantic danych API |
 | `backend/app/routes/` | Endpointy HTTP |
-| `backend/app/services/` | Operacje konta, profilu i postępu |
+| `backend/app/services/` | Operacje konta i postępu |
 | `backend/app/dependencies/` | Uwierzytelnienie żądań przez Depends |
 | `backend/migrations/` | Migracje bazy danych |
 
@@ -65,7 +61,7 @@ odpowiednio w `config.py`, `database.py` i `security.py`.
 
 ## Uruchomienie lokalne
 
-Potrzebne są Node.js z npm, Python oraz urządzenie lub emulator zgodny z wersją Expo używaną w projekcie. PostgreSQL jest wymagany przy wyborze tego wariantu bazy.
+Potrzebne są Node.js z npm, Python, PostgreSQL dla backendu oraz urządzenie lub emulator zgodny z wersją Expo używaną w projekcie.
 
 ### Backend
 
@@ -76,13 +72,13 @@ cd backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn app.main:app --reload
 ```
 
-Bez konfiguracji backend korzysta z lokalnej bazy SQLite. Aby używać PostgreSQL, przed uruchomieniem serwera skopiuj `backend/.env.example` do `backend/.env`, ustaw `PUZZLEQUIZ_DATABASE_URL` na adres istniejącej bazy z własnymi danymi dostępowymi i wykonaj w katalogu `backend`:
+Skopiuj `backend/.env.example` do `backend/.env` i ustaw wymagany `PUZZLEQUIZ_DATABASE_URL` na adres istniejącej bazy PostgreSQL. Zastosuj migracje i uruchom API w katalogu `backend`:
 
 ```powershell
 alembic upgrade head
+uvicorn app.main:app --reload
 ```
 
 Dokumentacja API po uruchomieniu: [Swagger UI](http://127.0.0.1:8000/docs).

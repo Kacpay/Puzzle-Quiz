@@ -162,5 +162,3 @@ export const validateContent = ({
 
 export const validateLocalContent = (): ContentValidationResult =>
   validateContent({ categories, boards, questions });
-
-export const isLocalContentValid = (): boolean => validateLocalContent().valid;

@@ -131,7 +131,7 @@ export function useGameSession(boardId: string) {
         savedResult,
         attempt: saveAttempt,
         // GameScreen może przejść do wyniku po zapisie lokalnym, podczas gdy synchronizacja trwa dalej.
-        promise: saveSuccessfulGame(savedResult, { waitForSync: false }),
+        promise: saveSuccessfulGame(savedResult),
       };
     }
     void saveOperation.current.promise.then(

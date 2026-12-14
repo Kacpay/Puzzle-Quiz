@@ -61,21 +61,6 @@ function toLocalGameAttempt(attempt: BackendGameAttempt): GameAttempt {
   };
 }
 
-export function toBackendProgressPayload(
-  progress: LocalProgress,
-): BackendProgressSyncPayload {
-  return {
-    completed_boards: uniqueCompletedBoards(progress.completedBoards).map(
-      ({ boardId }) => ({ board_id: boardId }),
-    ),
-    points: bestPoints(progress.pointsEntries).map(({ boardId, points }) => ({
-      board_id: boardId,
-      points,
-    })),
-    ...(progress.gameAttempts?.length ? { game_attempts: progress.gameAttempts.map(toBackendGameAttempt) } : {}),
-  };
-}
-
 export function fromBackendProgress(
   response: BackendProgressResponse,
 ): LocalProgress {

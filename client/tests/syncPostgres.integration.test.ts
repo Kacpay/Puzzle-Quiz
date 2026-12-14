@@ -58,8 +58,8 @@ it.skipIf(process.env.POSTGRES_INTEGRATION !== '1')(
     const { localProgressStore: store } = await import('../src/progress/progressStore');
     const { synchronizeProgress: sync } = await import('../src/progress/syncProgress');
     const result: GameResult = {
-      boardId: 'solar-system', score: 500, isSuccess: true, revealedPieces: 1,
-      totalPieces: 1, errors: 0, penalty: 0, completionBonus: 0,
+      boardId: 'solar-system', score: 500, isSuccess: true,
+      totalPieces: 1, errors: 0, penalty: 0,
     };
     try {
       await sessionNavigation.restore();
@@ -106,7 +106,6 @@ it.skipIf(process.env.POSTGRES_INTEGRATION !== '1')(
       const remote = await apiClient.getProgress(account);
       expect(remote.completedBoards).toHaveLength(1);
       expect(remote.pointsEntries.map(entry => entry.points)).toEqual([700]);
-      expect((await apiClient.getProfile(account)).total_points).toBe(700);
 
       // Pusta baza lokalna odtwarza postęp z backendu.
       sql.exec('DELETE FROM pending_completions; DELETE FROM points_entries; DELETE FROM completed_boards;');

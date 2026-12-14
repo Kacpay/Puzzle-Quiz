@@ -2,38 +2,24 @@ import asyncio
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import httpx
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine, inspect, select
+from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
 from app.schemas.auth import LoginRequest, RegisterRequest
 from app.dependencies.auth import current_user
 from app.routes.auth import login, register
-from app.config import settings
 from app.models.base import Base
 from app.database import get_db
 from app.main import app
 from app.models import UserSession
-from app.routes.profile import read_profile
 from app.schemas.progress import CompletedBoardCreate, PointsEntryCreate
 from app.routes.progress import add_points, complete_board, read_progress
-
-
-@pytest.fixture
-def database(tmp_path):
-    engine = create_engine(f"sqlite:///{(tmp_path / 'test.db').as_posix()}", connect_args={"check_same_thread": False})
-    Base.metadata.create_all(engine)
-    try:
-        yield engine
-    finally:
-        engine.dispose()
 
 
 def test_account_session_and_progress_http(database):
@@ -63,7 +49,9 @@ def test_account_session_and_progress_http(database):
             })
             assert registered.status_code == 201
             auth = registered.json()
-            assert set(auth) == {'access_token', 'token_type', 'user_id'}
+            assert set(auth) == {'access_token', 'token_type', 'user_id', 'display_name', 'email'}
+            assert auth['display_name'] == 'Player'
+            assert auth['email'] == 'player@example.com'
             duplicate = await request('POST', '/auth/register', json={
                 'email': 'player@example.com', 'password': 'password', 'display_name': 'Player',
             })
@@ -75,13 +63,9 @@ def test_account_session_and_progress_http(database):
             assert rejected.status_code == 401
             assert rejected.json() == {'detail': 'Invalid email or password'}
             headers = {'Authorization': 'Bearer ' + auth['access_token']}
-            assert (await request('GET', '/profile')).status_code == 401
-            assert (await request('GET', '/profile', headers={'X-User-ID': auth['user_id']})).status_code == 401
-            assert (await request('GET', '/profile', headers={'Authorization': 'Bearer invalid'})).status_code == 401
-            profile = await request('GET', '/profile', headers=headers)
-            assert profile.status_code == 200
-            assert profile.json()['email'] == 'player@example.com'
-            assert 'password_hash' not in profile.json()
+            assert (await request('GET', '/progress')).status_code == 401
+            assert (await request('GET', '/progress', headers={'X-User-ID': auth['user_id']})).status_code == 401
+            assert (await request('GET', '/progress', headers={'Authorization': 'Bearer invalid'})).status_code == 401
             payload = {'board_id': 'solar-system'}
             first = await request('POST', '/progress/completed-boards', json=payload, headers=headers)
             again = await request('POST', '/progress/completed-boards', json=payload, headers=headers)
@@ -97,11 +81,13 @@ def test_account_session_and_progress_http(database):
             assert (await request('GET', '/progress', headers=other_headers)).json() == {'completed_boards': [], 'points': []}
             logged_in = await request('POST', '/auth/login', json={'email': 'player@example.com', 'password': 'password'})
             assert logged_in.status_code == 200
+            assert set(logged_in.json()) == set(auth)
+            assert logged_in.json()['display_name'] == auth['display_name']
+            assert logged_in.json()['email'] == auth['email']
             with Session(database) as db:
                 for session in db.scalars(select(UserSession)):
                     session.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
                 db.commit()
-            assert (await request('GET', '/profile', headers=headers)).status_code == 401
             assert (await request('GET', '/progress', headers=headers)).status_code == 401
 
     try:
@@ -113,7 +99,7 @@ def test_account_session_and_progress_http(database):
 def test_modular_backend_keeps_endpoint_paths():
     paths = app.openapi()['paths']
     assert set(paths) == {
-        '/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/profile',
+        '/api/v1/auth/register', '/api/v1/auth/login',
         '/api/v1/progress', '/api/v1/progress/completed-boards', '/api/v1/progress/points',
         '/api/v1/progress/game-attempts',
     }
@@ -121,37 +107,28 @@ def test_modular_backend_keeps_endpoint_paths():
 
 
 @pytest.mark.parametrize('existing', [False, True])
-def test_alembic_upgrade_preserves_data_and_matches_models(tmp_path, monkeypatch, existing):
-    url = f"sqlite:///{(tmp_path / 'migrations.db').as_posix()}"
-    monkeypatch.setattr(settings, 'database_url', url)
-    config = Config()
-    config.set_main_option('script_location', str(Path(__file__).resolve().parents[1] / 'migrations'))
+def test_alembic_upgrade_preserves_data_and_matches_models(postgres_schema, migration_config, existing):
+    engine = postgres_schema
     if existing:
-        command.upgrade(config, '0001_initial')
-        engine = create_engine(url)
+        command.upgrade(migration_config, '0001_initial')
         with engine.begin() as connection:
             connection.exec_driver_sql("INSERT INTO users VALUES ('00000000000000000000000000000001', 'existing@example.com', 'hash', 'Existing', '2026-01-01 00:00:00')")
-        command.upgrade(config, '0002_user_sessions')
+        command.upgrade(migration_config, '0002_user_sessions')
         with engine.begin() as connection:
             for index, score in enumerate([500, 700, 600], 1):
-                connection.exec_driver_sql(
-                    "INSERT INTO points_entries VALUES (?, ?, ?, ?, ?)",
-                    (f'{index:032x}', '00000000000000000000000000000001', 'board', score, '2026-01-01 00:00:00'),
+                connection.execute(
+                    text("INSERT INTO points_entries VALUES (:id, :user_id, 'board', :score, '2026-01-01 00:00:00')"),
+                    {"id": f'{index:032x}', "user_id": '00000000000000000000000000000001', "score": score},
                 )
-        engine.dispose()
-    command.upgrade(config, 'head')
-    engine = create_engine(url)
-    try:
-        assert set(inspect(engine).get_table_names()) == {'alembic_version', 'users', 'user_sessions', 'completed_boards', 'points_entries', 'game_attempts'}
-        with engine.connect() as connection:
-            assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar() == '0004_game_attempts'
-            assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
-            assert connection.exec_driver_sql('SELECT COUNT(*) FROM game_attempts').scalar() == 0
-            if existing:
-                assert connection.exec_driver_sql('SELECT email FROM users').scalar() == 'existing@example.com'
-                assert connection.exec_driver_sql('SELECT points FROM points_entries').all() == [(700,)]
-    finally:
-        engine.dispose()
+    command.upgrade(migration_config, 'head')
+    assert set(inspect(engine).get_table_names()) == {'alembic_version', 'users', 'user_sessions', 'completed_boards', 'points_entries', 'game_attempts'}
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql('SELECT version_num FROM alembic_version').scalar() == '0004_game_attempts'
+        assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
+        assert connection.exec_driver_sql('SELECT COUNT(*) FROM game_attempts').scalar() == 0
+        if existing:
+            assert connection.exec_driver_sql('SELECT email FROM users').scalar() == 'existing@example.com'
+            assert connection.exec_driver_sql('SELECT points FROM points_entries').all() == [(700,)]
 
 
 def test_accounts_and_progress_with_real_database(database):
@@ -164,10 +141,9 @@ def test_accounts_and_progress_with_real_database(database):
         first = complete_board(payload, user, db)
         assert complete_board(payload, user, db).id == first.id
         add_points(PointsEntryCreate(board_id='solar-system', points=100), user, db)
-        profile = read_profile(user, db)
-        assert profile.completed_boards_count == 1
-        assert profile.total_points == 100
-        assert len(read_progress(user).completed_boards) == 1
+        progress = read_progress(user)
+        assert len(progress.completed_boards) == 1
+        assert [entry.points for entry in progress.points] == [100]
         other_auth = register(RegisterRequest(email='b@example.com', password='password', display_name='B'), db)
         other = current_user('Bearer ' + other_auth.access_token, db)
         assert read_progress(other).completed_boards == []
@@ -198,7 +174,6 @@ def test_points_retries_and_best_score(database):
         ids = [add_points(PointsEntryCreate(board_id='board', points=score), user, db).id for score in [500, 700, 600, 700]]
         assert len(set(ids)) == 1
         assert list(db.scalars(select(PointsEntry.points))) == [700]
-        assert read_profile(user, db).total_points == 700
 
 
 def test_concurrent_uploads_keep_one_completion_and_maximum(database):
