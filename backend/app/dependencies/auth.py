@@ -12,10 +12,10 @@ def current_user(
     db: Session = Depends(get_db),
 ) -> User:
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Wymagane jest zalogowanie.")
     token = authorization.removeprefix("Bearer ").strip()
     if not token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Wymagane jest zalogowanie.")
     try:
         # Serwis accounts zamienia token z nagłówka na User przekazywanego do trasy.
         return user_for_token(token, db)

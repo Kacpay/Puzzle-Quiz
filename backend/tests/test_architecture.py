@@ -56,12 +56,12 @@ def test_account_session_and_progress_http(database):
                 'email': 'player@example.com', 'password': 'password', 'display_name': 'Player',
             })
             assert duplicate.status_code == 409
-            assert duplicate.json() == {'detail': 'Email is already registered'}
+            assert duplicate.json() == {'detail': 'Podany adres e-mail jest już zarejestrowany.'}
             rejected = await request('POST', '/auth/login', json={
                 'email': 'player@example.com', 'password': 'wrong-password',
             })
             assert rejected.status_code == 401
-            assert rejected.json() == {'detail': 'Invalid email or password'}
+            assert rejected.json() == {'detail': 'Nieprawidłowy adres e-mail lub hasło.'}
             headers = {'Authorization': 'Bearer ' + auth['access_token']}
             assert (await request('GET', '/progress')).status_code == 401
             assert (await request('GET', '/progress', headers={'X-User-ID': auth['user_id']})).status_code == 401

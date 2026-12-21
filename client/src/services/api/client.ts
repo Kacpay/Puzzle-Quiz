@@ -86,8 +86,15 @@ const request = async <T>(path: string, init: RequestInit = {}, requestSession =
     if (!response.ok) {
       let message = `Żądanie nie powiodło się (${response.status}).`;
       try {
-        const body = (await response.json()) as { detail?: string };
-        if (body.detail) message = body.detail;
+        const body = (await response.json()) as { detail?: unknown };
+        if (typeof body.detail === 'string' && body.detail.trim()) {
+          message = body.detail;
+        } else if (response.status === 422 && Array.isArray(body.detail)) {
+          const invalidEmail = body.detail.some((error) =>
+            Array.isArray(error?.loc) && error.loc[0] === 'body' && error.loc[1] === 'email',
+          );
+          message = invalidEmail ? 'Podaj poprawny adres e-mail.' : 'Przesłane dane są nieprawidłowe.';
+        }
       } catch {
         // Gdy nie można odczytać treści błędu, zostaje komunikat z kodem HTTP.
       }

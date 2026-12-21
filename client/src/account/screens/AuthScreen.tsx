@@ -20,7 +20,7 @@ export function AuthScreen() {
   const submit = async () => {
     setErrorMessage('');
     const normalizedEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    if (!/^[^\s@.]+(?:\.[^\s@.]+)*@[^\s@.]+(?:\.[^\s@.]+)+$/.test(normalizedEmail)) {
       setErrorMessage('Podaj poprawny adres e-mail.');
       return;
     }

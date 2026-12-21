@@ -32,7 +32,7 @@ def create_session(user_id: UUID, db: Session) -> tuple[str, UserSession]:
 
 def register(payload: RegisterRequest, db: Session) -> LoginResponse:
     if db.scalar(select(User).where(User.email == payload.email)):
-        raise EmailAlreadyRegisteredError("Email is already registered")
+        raise EmailAlreadyRegisteredError("Podany adres e-mail jest już zarejestrowany.")
     user = User(
         email=payload.email,
         password_hash=hash_password(payload.password),
@@ -55,7 +55,7 @@ def register(payload: RegisterRequest, db: Session) -> LoginResponse:
 def login(payload: LoginRequest, db: Session) -> LoginResponse:
     user = db.scalar(select(User).where(User.email == payload.email))
     if user is None or user.password_hash != hash_password(payload.password):
-        raise InvalidCredentialsError("Invalid email or password")
+        raise InvalidCredentialsError("Nieprawidłowy adres e-mail lub hasło.")
 
     token, _ = create_session(user.id, db)
     db.commit()
@@ -76,5 +76,5 @@ def user_for_token(token: str, db: Session) -> User:
         )
     )
     if session is None:
-        raise InvalidSessionError("Session is invalid or expired")
+        raise InvalidSessionError("Sesja jest nieprawidłowa lub wygasła.")
     return session.user

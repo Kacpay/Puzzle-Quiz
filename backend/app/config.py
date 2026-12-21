@@ -18,7 +18,7 @@ class Settings(BaseSettings):
         except ArgumentError:
             is_postgresql = False
         if not is_postgresql:
-            raise ValueError("PUZZLEQUIZ_DATABASE_URL must be a PostgreSQL URL")
+            raise ValueError("PUZZLEQUIZ_DATABASE_URL musi być adresem połączenia z PostgreSQL.")
         return value
 
 
