@@ -19,11 +19,7 @@ import { QuizPanel } from '../components/QuizPanel';
 import { getGameTheme } from '../gameTheme';
 import { useGameSession } from '../useGameSession';
 import { usePuzzleDrag } from '../usePuzzleDrag';
-
-const screenHorizontalPadding = 8;
-const screenVerticalPadding = 12;
-const screenGap = 12;
-const minimumActivityHeight = 160;
+import { calculateBoardSize, screenGap, screenHorizontalPadding, screenVerticalPadding } from './gameScreenLayout';
 
 export function GameScreen() {
   const { boardId } = useLocalSearchParams<{ boardId: string }>();
@@ -56,12 +52,7 @@ function GameView({ boardId }: { boardId: string }) {
   const canPresentSuccess = success && !dragging && screenHeight > 0 && boardCenter !== undefined;
   const theme = getGameTheme(board?.categoryId);
   const usableHeight = screenHeight || height - insets.top - insets.bottom;
-  // Obszar pod nagłówkiem musi pomieścić także przełącznik i przewijaną część panelu.
-  const boardSize = Math.max(0, Math.min(
-    width - insets.left - insets.right - 2 * screenHorizontalPadding,
-    usableHeight - headerHeight - minimumActivityHeight - 2 * (screenVerticalPadding + screenGap),
-    2 * (usableHeight * successBoardCenter - screenVerticalPadding),
-  ));
+  const boardSize = calculateBoardSize({ width, usableHeight, headerHeight, insets });
   const gameWidth = { width: boardSize };
   const boardShift = presentationProgress.interpolate({
     inputRange: [0, 1],
@@ -143,6 +134,12 @@ function GameView({ boardId }: { boardId: string }) {
   const pieceIds = Array.from({ length: totalPieces }, (_, index) => index);
   // Identyfikator puzzla wybiera ten sam obraz w panelu, na układance i pod palcem.
   const pieceImages = board?.pieceImages;
+  const hasPlayableContent = board && session && session.questions.length > 0;
+  const showActivityPanel = !boardSettled && (success || session?.status === 'active' || !!feedback || dragging);
+  const isActivityDisabled = dragging || !!feedback || session?.status !== 'active';
+  const isBoardHighlighted = boardSettled && !presentationComplete;
+  const showSaveError = success && presentationComplete && saveState.status === 'error';
+  const showSavingMessage = success && presentationComplete && saveState.status === 'saving';
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -167,7 +164,7 @@ function GameView({ boardId }: { boardId: string }) {
             onBack={requestExit}
           />
         </Animated.View>
-        {board && session && session.questions.length > 0 ? (
+        {hasPlayableContent ? (
           <>
             <Animated.View
               onLayout={({ nativeEvent: { layout } }) => setBoardCenter(layout.y + layout.height / 2)}
@@ -180,13 +177,13 @@ function GameView({ boardId }: { boardId: string }) {
                 revealedPieceIds={session.revealedPieceIds}
                 flashPieceId={feedback?.revealedPieceId}
                 flashDuration={feedback?.kind === 'placement' ? puzzlePlacementFeedbackMs : answerFeedbackMs}
-                highlighted={boardSettled && !presentationComplete}
+                highlighted={isBoardHighlighted}
                 registerField={drag.registerField}
                 size={boardSize}
                 theme={theme}
               />
             </Animated.View>
-            {!boardSettled && (success || session.status === 'active' || feedback || dragging) && (
+            {showActivityPanel && (
               <Animated.View
                 pointerEvents={success ? 'none' : 'auto'}
                 style={[styles.gameWidth, styles.activity, gameWidth, { opacity: controlsOpacity }]}
@@ -201,7 +198,7 @@ function GameView({ boardId }: { boardId: string }) {
                       onAnswer={(option) => { if (!drag.isActive()) answer(option); }}
                       theme={theme}
                       feedback={answerFeedback}
-                      disabled={dragging || !!feedback || session.status !== 'active'}
+                      disabled={isActivityDisabled}
                     /> : (
                       <Text style={styles.hint}>Wszystkie pytania z tej próby zostały wykorzystane. Przejdź do panelu Puzzle i ułóż pozostałe fragmenty.</Text>
                     )
@@ -212,7 +209,7 @@ function GameView({ boardId }: { boardId: string }) {
                       pieceImages={pieceImages}
                       theme={theme}
                       hiddenPieceId={drag.overlay ? drag.pieceId : undefined}
-                      disabled={dragging || !!feedback || session.status !== 'active'}
+                      disabled={isActivityDisabled}
                       onStart={drag.start}
                       onMove={drag.move}
                       onRelease={drag.release}
@@ -222,14 +219,14 @@ function GameView({ boardId }: { boardId: string }) {
                 />
               </Animated.View>
             )}
-            {success && presentationComplete && saveState.status === 'error' && (
+            {showSaveError && (
               <View style={[styles.gameWidth, styles.saveError, gameWidth]}>
                 <Text style={styles.errorTitle}>Nie udało się zapisać postępu na urządzeniu.</Text>
                 <Text style={styles.hint}>{saveState.message}</Text>
                 <PrimaryButton label="Ponów zapis" onPress={retrySave} palette={theme.buttons} />
               </View>
             )}
-            {success && presentationComplete && saveState.status === 'saving' && (
+            {showSavingMessage && (
               <Text style={[styles.gameWidth, styles.saveError, styles.hint, gameWidth]}>Zapisywanie postępu…</Text>
             )}
           </>

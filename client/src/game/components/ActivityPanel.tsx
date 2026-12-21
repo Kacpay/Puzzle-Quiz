@@ -6,6 +6,10 @@ import { brassColors } from '../../config/theme';
 import { gameStyles, type GameTheme } from '../gameTheme';
 
 const views = ['Quiz', 'Puzzle'] as const;
+const swipeCaptureThreshold = 10;
+const swipeSwitchThreshold = 45;
+const horizontalSwipeRatio = 1.4;
+const pageTransitionDurationMs = 200;
 
 type Props = {
   theme: GameTheme;
@@ -15,91 +19,94 @@ type Props = {
 };
 
 export function ActivityPanel({ theme, quiz, puzzles, interactionLocked }: Props) {
-  const [selected, setSelected] = useState(0);
-  const selectedPage = useRef(0);
+  const [selectedPageIndex, setSelectedPageIndex] = useState(0);
+  // Refy udostępniają aktualną stronę i szerokość funkcjom PanResponder utworzonym podczas inicjalizacji.
+  const selectedPageIndexRef = useRef(0);
   const [viewportWidth, setViewportWidth] = useState(0);
-  const measuredWidth = useRef(0);
-  const [position] = useState(() => new Animated.Value(0));
-  const settling = useRef<Animated.CompositeAnimation | null>(null);
-  const swiping = useRef(false);
+  const viewportWidthRef = useRef(0);
+  const [pagePosition] = useState(() => new Animated.Value(0));
+  const activeTransition = useRef<Animated.CompositeAnimation | null>(null);
+  const isSwipingRef = useRef(false);
 
-  const settleOn = useCallback((page: number) => {
-    selectedPage.current = page;
-    setSelected(page);
-    const animation = Animated.timing(position, {
+  const animateToPage = useCallback((page: number) => {
+    selectedPageIndexRef.current = page;
+    setSelectedPageIndex(page);
+    const animation = Animated.timing(pagePosition, {
       toValue: page,
-      duration: 200,
+      duration: pageTransitionDurationMs,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
       isInteraction: false,
     });
-    settling.current = animation;
+    activeTransition.current = animation;
     animation.start(() => {
-      if (settling.current === animation) settling.current = null;
+      if (activeTransition.current === animation) activeTransition.current = null;
     });
-  }, [position]);
+  }, [pagePosition]);
 
-  useEffect(() => () => position.stopAnimation(), [position]);
+  useEffect(() => () => pagePosition.stopAnimation(), [pagePosition]);
 
-  const [swipe] = useState(() => {
-    let rejected = false;
-    let capturedX = 0;
-    let capturedY = 0;
+  const [swipeResponder] = useState(() => {
+    let isSwipeRejected = false;
+    let capturedDx = 0;
+    let capturedDy = 0;
 
     function followFinger(dx: number) {
-      if (rejected) return;
-      const page = selectedPage.current - (capturedX + dx) / measuredWidth.current;
-      position.setValue(Math.max(0, Math.min(1, page)));
+      if (isSwipeRejected) return;
+      const page = selectedPageIndexRef.current - (capturedDx + dx) / viewportWidthRef.current;
+      pagePosition.setValue(Math.max(0, Math.min(1, page)));
     }
 
     return PanResponder.create({
       onStartShouldSetPanResponderCapture: (_, { numberActiveTouches }) => {
-        rejected = numberActiveTouches !== 1;
+        isSwipeRejected = numberActiveTouches !== 1;
         return false;
       },
       onMoveShouldSetPanResponderCapture: (_, { dx, dy, numberActiveTouches }) => {
-        if (rejected || numberActiveTouches !== 1 || !measuredWidth.current || settling.current) return false;
+        if (isSwipeRejected || numberActiveTouches !== 1 || !viewportWidthRef.current || activeTransition.current) return false;
         const horizontal = Math.abs(dx);
         const vertical = Math.abs(dy);
-        if (Math.max(horizontal, vertical) < 10) return false;
-        if (horizontal < vertical * 1.4) {
-          rejected = true;
+        if (Math.max(horizontal, vertical) < swipeCaptureThreshold) return false;
+        if (horizontal < vertical * horizontalSwipeRatio) {
+          isSwipeRejected = true;
           return false;
         }
-        capturedX = dx;
-        capturedY = dy;
+        capturedDx = dx;
+        capturedDy = dy;
         return true;
       },
       onPanResponderGrant: () => {
-        swiping.current = true;
+        isSwipingRef.current = true;
         // PanResponder zeruje przesunięcie przy przejęciu gestu, więc zachowujemy wcześniejszy ruch palca.
         followFinger(0);
       },
       onPanResponderStart: (_, { numberActiveTouches }) => {
-        if (numberActiveTouches > 1) rejected = true;
+        if (numberActiveTouches > 1) isSwipeRejected = true;
       },
       onPanResponderMove: (_, { dx }) => followFinger(dx),
       onPanResponderRelease: (_, { dx, dy }) => {
-        swiping.current = false;
-        const horizontal = capturedX + dx;
-        const vertical = capturedY + dy;
-        const shouldSwitch = !rejected && Math.abs(horizontal) >= 45 && Math.abs(horizontal) >= Math.abs(vertical) * 1.4;
-        settleOn(shouldSwitch ? Number(horizontal < 0) : selectedPage.current);
+        isSwipingRef.current = false;
+        const horizontal = capturedDx + dx;
+        const vertical = capturedDy + dy;
+        const passedSwitchThreshold = Math.abs(horizontal) >= swipeSwitchThreshold;
+        const isHorizontalSwipe = Math.abs(horizontal) >= Math.abs(vertical) * horizontalSwipeRatio;
+        const shouldSwitchPage = !isSwipeRejected && passedSwitchThreshold && isHorizontalSwipe;
+        animateToPage(shouldSwitchPage ? Number(horizontal < 0) : selectedPageIndexRef.current);
       },
       onPanResponderTerminate: () => {
-        swiping.current = false;
-        settleOn(selectedPage.current);
+        isSwipingRef.current = false;
+        animateToPage(selectedPageIndexRef.current);
       },
     });
   });
 
-  const translateX = position.interpolate({ inputRange: [0, 1], outputRange: [0, -viewportWidth] });
+  const translateX = pagePosition.interpolate({ inputRange: [0, 1], outputRange: [0, -viewportWidth] });
 
   return (
     <View style={styles.activity}>
       <View accessibilityRole="tablist" style={styles.switcher}>
         {views.map((name, index) => {
-          const isSelected = selected === index;
+          const isSelected = selectedPageIndex === index;
           return (
             <View key={name} style={styles.tabTouchArea}>
               <BrassButton
@@ -107,7 +114,7 @@ export function ActivityPanel({ theme, quiz, puzzles, interactionLocked }: Props
                 accessibilityState={{ selected: isSelected, disabled: interactionLocked }}
                 disabled={interactionLocked}
                 hitSlop={5}
-                onPress={() => { if (!swiping.current && selectedPage.current !== index) settleOn(index); }}
+                onPress={() => { if (!isSwipingRef.current && selectedPageIndexRef.current !== index) animateToPage(index); }}
                 palette={theme.buttons}
                 emphasized={isSelected}
                 style={styles.tab}
@@ -119,12 +126,12 @@ export function ActivityPanel({ theme, quiz, puzzles, interactionLocked }: Props
         })}
       </View>
       <View
-        {...(!interactionLocked ? swipe.panHandlers : undefined)}
+        {...(!interactionLocked ? swipeResponder.panHandlers : undefined)}
         style={[gameStyles.glass, styles.activity, { backgroundColor: theme.glass, borderColor: theme.border }]}
       >
         <View
           onLayout={({ nativeEvent: { layout } }) => {
-            measuredWidth.current = layout.width;
+            viewportWidthRef.current = layout.width;
             setViewportWidth(layout.width);
           }}
           style={styles.activity}
@@ -133,14 +140,14 @@ export function ActivityPanel({ theme, quiz, puzzles, interactionLocked }: Props
             {[quiz, puzzles].map((content, index) => (
               <View
                 key={views[index]}
-                pointerEvents={index === selected ? 'auto' : 'none'}
-                accessibilityElementsHidden={index !== selected}
-                importantForAccessibility={index === selected ? 'auto' : 'no-hide-descendants'}
+                pointerEvents={index === selectedPageIndex ? 'auto' : 'none'}
+                accessibilityElementsHidden={index !== selectedPageIndex}
+                importantForAccessibility={index === selectedPageIndex ? 'auto' : 'no-hide-descendants'}
                 style={styles.activity}
               >
                 <ScrollView
                   directionalLockEnabled
-                  scrollEnabled={!interactionLocked && index === selected}
+                  scrollEnabled={!interactionLocked && index === selectedPageIndex}
                   style={styles.activity}
                   contentContainerStyle={styles.content}
                 >

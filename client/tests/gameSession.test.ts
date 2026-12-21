@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { gameConfig } from '../src/config/gameConfig';
 import {
+  buildResultToSave,
   createGameSession,
   reduceGameSession,
   selectRandomUnrevealedPiece,
@@ -61,6 +62,32 @@ describe('GameSession', () => {
       totalPieces: 2,
       penalty: 0,
     });
+  });
+
+  it('builds a result for storage with the supplied attempt identity and game statistics', () => {
+    const config = { ...gameConfig, maxErrors: 5 };
+    const afterError = submitAnswer(newSession(), 'wrong', config);
+    const afterQuiz = submitAnswer(afterError, 'correct-1', config, () => 0);
+    const completed = reduceGameSession(afterQuiz, { type: 'puzzle_placed', pieceId: 1, fieldId: 1 }, config);
+    const result = completed.result;
+    if (!result) throw new Error('Expected a completed game result.');
+
+    const attemptId = '123e4567-e89b-42d3-a456-426614174000';
+    const finishedAt = '2026-12-21T00:00:00.000Z';
+    expect(buildResultToSave(result, completed, config, attemptId, finishedAt)).toEqual({
+      ...result,
+      attempt: {
+        id: attemptId,
+        boardId: board.id,
+        finishedAt,
+        correctAnswers: 1,
+        errors: 1,
+        quizRevealedPieces: 1,
+        totalPieces: 2,
+        maxErrors: 5,
+      },
+    });
+    expect(result.attempt).toBeUndefined();
   });
 
   it('ends the game at the error limit without a points penalty', () => {
