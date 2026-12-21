@@ -1,14 +1,13 @@
 import { useCallback, useReducer, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { uuid } from 'expo-modules-core';
 
 import { contentCatalog } from '../content/catalog';
 import { answerFeedbackMs, gameConfig, puzzlePlacementFeedbackMs } from '../config/gameConfig';
 import type { Question } from '../models/content';
-import type { GameAnswer, GameResult } from '../models/game';
-import { saveSuccessfulGame } from '../progress/progressService';
-import { buildResultToSave, createGameSession, getTotalPieces, reduceGameSession, shuffleItems, submitAnswer, type GameSession } from './gameSession';
+import type { GameAnswer } from '../models/game';
+import { createGameSession, getTotalPieces, reduceGameSession, shuffleItems, submitAnswer, type GameSession } from './gameSession';
 import { captureSessionState, isCurrentSessionState, sessionNavigation } from '../account/session';
+import { useGameResultSave } from './useGameResultSave';
 
 export type AnswerFeedback = {
   kind: 'answer';
@@ -24,10 +23,6 @@ type GameplayAction =
   | { type: 'answer'; question: Question; optionId: GameAnswer; randomValue: number }
   | { type: 'place_piece'; previous: GameSession; next: GameSession }
   | { type: 'feedback_elapsed'; feedback: Feedback };
-
-type SaveState =
-  | { status: 'idle' | 'saving' | 'saved' }
-  | { status: 'error'; message: string };
 
 function gameplayReducer(gameplay: GameplayState, action: GameplayAction): GameplayState {
   const { session, feedback } = gameplay;
@@ -81,14 +76,6 @@ export function useGameSession(boardId: string) {
   const [trayPieceOrder] = useState(() =>
     shuffleItems(Array.from({ length: totalPieces }, (_, pieceId) => pieceId), Math.random),
   );
-  const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
-  const [saveRetryCount, retry] = useReducer((retryCount: number) => retryCount + 1, 0);
-  const saveOperation = useRef<{
-    result: GameResult;
-    resultToSave: GameResult;
-    retryCount: number;
-    promise: ReturnType<typeof saveSuccessfulGame>;
-  } | null>(null);
   const result = session?.result;
 
   useFocusEffect(useCallback(() => {
@@ -106,37 +93,7 @@ export function useGameSession(boardId: string) {
     };
   }, [feedback, playerIdentity]));
 
-  useFocusEffect(useCallback(() => {
-    if (!result?.isSuccess || !session || !isCurrentPlayer()) return;
-    let active = true;
-    setSaveState({ status: 'saving' });
-    // Ponawiane uruchomienie efektu w Strict Mode korzysta z tej samej operacji zapisu.
-    if (saveOperation.current?.result !== result || saveOperation.current.retryCount !== saveRetryCount) {
-      // Ponowienie zapisu zachowuje identyfikator i metadane tej samej ukończonej rozgrywki.
-      const resultToSave = saveOperation.current?.result === result
-        ? saveOperation.current.resultToSave
-        : buildResultToSave(result, session, gameConfig, uuid.v4(), new Date().toISOString());
-      saveOperation.current = {
-        result,
-        resultToSave,
-        retryCount: saveRetryCount,
-        // GameScreen może przejść do wyniku po zapisie lokalnym, podczas gdy synchronizacja trwa dalej.
-        promise: saveSuccessfulGame(resultToSave),
-      };
-    }
-    void saveOperation.current.promise.then(
-      () => {
-        if (active && isCurrentPlayer()) setSaveState({ status: 'saved' });
-      },
-      error => {
-        if (active && isCurrentPlayer()) setSaveState({
-          status: 'error',
-          message: error instanceof Error ? error.message : 'Nie udało się zapisać postępu na urządzeniu.',
-        });
-      },
-    );
-    return () => { active = false; };
-  }, [result, session, saveRetryCount, isCurrentPlayer]));
+  const { saveState, retrySave } = useGameResultSave(session, isCurrentPlayer);
 
   const answerFeedback = feedback?.kind === 'answer' ? feedback : undefined;
   // QuizPanel wyświetla poprzednie pytanie, dopóki widoczne jest oznaczenie odpowiedzi.
@@ -167,8 +124,6 @@ export function useGameSession(boardId: string) {
       dispatch({ type: 'place_piece', previous: session, next });
       return next.revealedPieces > session.revealedPieces;
     },
-    retrySave: () => {
-      if (saveState.status === 'error' && isCurrentSessionState(playerIdentity)) retry();
-    },
+    retrySave,
   };
 }
