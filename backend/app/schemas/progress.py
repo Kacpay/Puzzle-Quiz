@@ -49,11 +49,11 @@ class GameAttemptCreate(GameAttemptResponse):
     @model_validator(mode="after")
     def validate_success(self):
         if self.errors >= self.max_errors:
-            raise ValueError("A successful game must have remaining attempts")
+            raise ValueError("Rozgrywka zakończona sukcesem musi mieć pozostałe próby.")
         if not self.correct_answers <= self.quiz_revealed_pieces <= self.total_pieces:
-            raise ValueError("Invalid number of quiz-revealed pieces")
+            raise ValueError("Nieprawidłowa liczba pól odsłoniętych przez quiz.")
         if (self.correct_answers == 0) != (self.quiz_revealed_pieces == 0):
-            raise ValueError("Quiz answers and revealed pieces must agree")
+            raise ValueError("Liczba poprawnych odpowiedzi musi być zgodna z liczbą odsłoniętych pól.")
         return self
 
 

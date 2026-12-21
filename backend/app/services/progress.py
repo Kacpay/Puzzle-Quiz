@@ -53,7 +53,7 @@ def add_points(
     if db.scalar(select(CompletedBoard.id).where(
         CompletedBoard.user_id == user.id, CompletedBoard.board_id == payload.board_id,
     )) is None:
-        raise BoardNotCompletedError("Complete the board before saving points")
+        raise BoardNotCompletedError("Ukończ planszę przed zapisaniem punktów.")
     statement = insert(PointsEntry).values(
         id=uuid4(), user_id=user.id, board_id=payload.board_id, points=payload.points,
         earned_at=datetime.now(timezone.utc),
@@ -75,7 +75,7 @@ def record_game_attempt(payload: GameAttemptCreate, user: User, db: Session) -> 
     if db.scalar(select(CompletedBoard.id).where(
         CompletedBoard.user_id == user.id, CompletedBoard.board_id == payload.board_id,
     )) is None:
-        raise BoardNotCompletedError("Complete the board before saving a game attempt")
+        raise BoardNotCompletedError("Ukończ planszę przed zapisaniem rozgrywki.")
     values = payload.model_dump()
     values["finished_at"] = payload.finished_at.astimezone(timezone.utc)
     db.execute(insert(GameAttempt).values(
