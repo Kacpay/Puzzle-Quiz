@@ -7,7 +7,7 @@ import { answerFeedbackMs, gameConfig, puzzlePlacementFeedbackMs } from '../conf
 import type { Question } from '../models/content';
 import type { GameAnswer, GameResult } from '../models/game';
 import { saveSuccessfulGame } from '../progress/progressService';
-import { createGameSession, getTotalPieces, reduceGameSession, shuffleItems, submitAnswer, type GameSession } from './gameSession';
+import { buildResultToSave, createGameSession, getTotalPieces, reduceGameSession, shuffleItems, submitAnswer, type GameSession } from './gameSession';
 import { captureSessionState, isCurrentSessionState, sessionNavigation } from '../account/session';
 
 export type AnswerFeedback = {
@@ -113,19 +113,9 @@ export function useGameSession(boardId: string) {
     // Ponawiane uruchomienie efektu w Strict Mode korzysta z tej samej operacji zapisu.
     if (saveOperation.current?.result !== result || saveOperation.current.retryCount !== saveRetryCount) {
       // Ponowienie zapisu zachowuje identyfikator i metadane tej samej ukończonej rozgrywki.
-      const resultToSave = saveOperation.current?.result === result ? saveOperation.current.resultToSave : {
-        ...result,
-        attempt: {
-          id: uuid.v4(),
-          boardId: result.boardId,
-          finishedAt: new Date().toISOString(),
-          correctAnswers: session.correctAnswers,
-          errors: result.errors,
-          quizRevealedPieces: session.quizRevealedPieces,
-          totalPieces: result.totalPieces,
-          maxErrors: gameConfig.maxErrors,
-        },
-      };
+      const resultToSave = saveOperation.current?.result === result
+        ? saveOperation.current.resultToSave
+        : buildResultToSave(result, session, gameConfig, uuid.v4(), new Date().toISOString());
       saveOperation.current = {
         result,
         resultToSave,

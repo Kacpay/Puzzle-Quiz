@@ -70,6 +70,29 @@ const makeResult = (session: GameSession, isSuccess: boolean): GameResult => ({
   penalty: session.penalty,
 });
 
+/** Przygotowuje wynik ukończonej rozgrywki do zapisu, korzystając z identyfikatora i daty przekazanych przez wywołującego. */
+export function buildResultToSave(
+  result: GameResult,
+  session: GameSession,
+  config: GameConfig,
+  attemptId: string,
+  finishedAt: string,
+): GameResult {
+  return {
+    ...result,
+    attempt: {
+      id: attemptId,
+      boardId: result.boardId,
+      finishedAt,
+      correctAnswers: session.correctAnswers,
+      errors: result.errors,
+      quizRevealedPieces: session.quizRevealedPieces,
+      totalPieces: result.totalPieces,
+      maxErrors: config.maxErrors,
+    },
+  };
+}
+
 function recordError(session: GameSession, penalty: number, config: GameConfig): GameSession {
   const errors = session.errors + 1;
   const score = Math.max(0, session.score - penalty);
