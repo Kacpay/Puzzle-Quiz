@@ -26,7 +26,7 @@ export function BoardsScreen({ category }: { category: Category | undefined }) {
             accessibilityLabel={`Rozpocznij planszę: ${item.name}`}
             palette={palette}
             style={styles.tile}
-            onPress={() => router.push(`/game/${item.id}`)}
+            onPress={() => router.navigate(`/game/${item.id}`)}
           >
             <Text style={{ color: brassColors.highlightedText, fontSize: 18, fontWeight: '800' }}>{item.name}</Text>
             <Text style={{ color: brassColors.text, marginVertical: 8 }}>{item.description}</Text>

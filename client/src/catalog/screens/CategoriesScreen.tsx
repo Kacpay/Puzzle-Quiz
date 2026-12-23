@@ -55,7 +55,7 @@ export function CategoriesScreen() {
           data={contentCatalog.getCategories()}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => {
-            const openCategory = () => router.push({ pathname: '/boards', params: { categoryId: item.id } });
+            const openCategory = () => router.navigate({ pathname: '/boards', params: { categoryId: item.id } });
             return item.tileImage ? (
               <Pressable
                 accessibilityRole="button"
