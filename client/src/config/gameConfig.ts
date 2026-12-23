@@ -1,6 +1,7 @@
 import type { GameConfig } from '../models/game';
 
 export const gameConfig: GameConfig = {
+  maxAvailableQuestions: 3,
   maxErrors: 3,
   pointsPerCorrectAnswer: 100,
   penaltyPerError: 0,
