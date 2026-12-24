@@ -10,8 +10,9 @@ export type Question = {
   boardId: string;
   text: string;
   type: 'single_choice';
-  options: readonly [QuestionOption, QuestionOption, QuestionOption];
+  options: readonly QuestionOption[];
   correctOptionId: string;
+  piecesToReveal: number;
 };
 
 export type Board = {
@@ -20,7 +21,7 @@ export type Board = {
   name: string;
   description: string;
   pieceImages?: readonly ImageRequireSource[];
-  /** Niższy próg niż liczba pól dopuszcza plansze wymagające ręcznego układania. */
+  /** Indywidualne minimum liczby pytań zastępuje domyślne wymaganie potencjału odsłonięcia całej planszy. */
   minimumQuestionCount?: number;
   grid: {
     rows: number;

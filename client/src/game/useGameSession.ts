@@ -14,16 +14,16 @@ export type AnswerFeedback = {
   questionId: string;
   optionId: GameAnswer;
   correct: boolean;
-  revealedPieceId?: number;
+  revealedPieceIds: readonly number[];
   previousQuestions: readonly Question[];
   replacementQuestionId?: string;
 };
 
-type Feedback = AnswerFeedback | { kind: 'placement'; revealedPieceId: number };
+type Feedback = AnswerFeedback | { kind: 'placement'; revealedPieceIds: readonly number[] };
 type GameplayState = { session: GameSession | null; expandedQuestionId?: string; feedback?: Feedback };
 type GameplayAction =
   | { type: 'toggle_question'; questionId: string }
-  | { type: 'answer'; questionId: string; optionId: GameAnswer; randomValue: number }
+  | { type: 'answer'; questionId: string; optionId: GameAnswer; randomValues: readonly number[] }
   | { type: 'place_piece'; previous: GameSession; next: GameSession }
   | { type: 'feedback_elapsed'; feedback: Feedback };
 
@@ -46,12 +46,12 @@ function gameplayReducer(gameplay: GameplayState, action: GameplayAction): Gamep
   if (action.type === 'place_piece') {
     // Wynik obliczony przez placePiece dotyczy tylko stanu, z którego rozpoczęto umieszczanie puzzla.
     if (session !== action.previous) return gameplay;
-    const revealedPieceId = action.next.revealedPieceIds[session.revealedPieces];
+    const revealedPieceIds = action.next.revealedPieceIds.slice(session.revealedPieces);
     return {
       session: action.next,
       expandedQuestionId: action.next.availableQuestions.some(({ question }) => question.id === expandedQuestionId)
         ? expandedQuestionId : undefined,
-      feedback: revealedPieceId === undefined ? undefined : { kind: 'placement', revealedPieceId },
+      feedback: revealedPieceIds.length === 0 ? undefined : { kind: 'placement', revealedPieceIds },
     };
   }
   if (expandedQuestionId !== action.questionId) return gameplay;
@@ -59,7 +59,8 @@ function gameplayReducer(gameplay: GameplayState, action: GameplayAction): Gamep
   if (questionIndex === -1) return gameplay;
 
   // submitAnswer przekazuje optionId do reguł gry, a zmiana liczby błędów określa informację zwrotną dla QuizPanel.
-  const next = submitAnswer(session, action.questionId, action.optionId, gameConfig, () => action.randomValue);
+  let randomIndex = 0;
+  const next = submitAnswer(session, action.questionId, action.optionId, gameConfig, () => action.randomValues[randomIndex++]);
   if (next === session) return gameplay;
   // Skrócenie puli oznacza, że w miejscu rozwiązanego pytania pojawiło się nowe, a nie przesunięte z listy.
   const replacementQuestionId = next.remainingQuestions.length < session.remainingQuestions.length
@@ -72,7 +73,7 @@ function gameplayReducer(gameplay: GameplayState, action: GameplayAction): Gamep
       questionId: action.questionId,
       optionId: action.optionId,
       correct: next.errors === session.errors,
-      revealedPieceId: next.revealedPieceIds[session.revealedPieces],
+      revealedPieceIds: next.revealedPieceIds.slice(session.revealedPieces),
       previousQuestions: session.availableQuestions.map(({ question }) => question),
       replacementQuestionId,
     },
@@ -142,7 +143,9 @@ export function useGameSession(boardId: string) {
     },
     answer: (questionId: string, optionId: GameAnswer) => {
       if (!feedback && session?.status === 'active' && isCurrentSessionState(playerIdentity)) {
-        dispatch({ type: 'answer', questionId, optionId, randomValue: Math.random() });
+        // Losowość przygotowujemy przed dispatch, aby ponowne wywołanie reducera dało identyczny wybór pól.
+        const randomValues = Array.from({ length: totalPieces - session.revealedPieces }, () => Math.random());
+        dispatch({ type: 'answer', questionId, optionId, randomValues });
       }
     },
     /** Zwraca true po odsłonięciu pola. Niepoprawne ułożenie może zużyć próbę i zwrócić false. */

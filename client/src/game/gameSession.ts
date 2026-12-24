@@ -36,37 +36,53 @@ export function shuffleItems<T>(items: readonly T[], random: RandomSource): T[] 
   return shuffled;
 }
 
-/** Przyjmuje pytania w wylosowanej kolejności i udostępnia początkowy zestaw zgodnie z konfiguracją. */
-export const createGameSession = (board: Board, boardQuestions: readonly Question[], config: GameConfig): GameSession => ({
-  board,
-  availableQuestions: boardQuestions.slice(0, config.maxAvailableQuestions).map((question, availabilityOrder) => ({
-    question, availabilityOrder,
-  })),
-  remainingQuestions: boardQuestions.slice(config.maxAvailableQuestions),
-  errors: 0,
-  correctAnswers: 0,
-  quizRevealedPieces: 0,
-  penalty: 0,
-  score: 0,
-  revealedPieces: 0,
-  revealedPieceIds: [],
-  status: 'active',
-});
+/** Przyjmuje pytania w wylosowanej kolejności; najpierw udostępnia pytania o różnych nagrodach, potem uzupełnia wolne miejsca. */
+export function createGameSession(board: Board, boardQuestions: readonly Question[], config: GameConfig): GameSession {
+  const selected: Question[] = [];
+  const rewards = new Set<number>();
+  for (const question of boardQuestions) {
+    if (selected.length >= config.maxAvailableQuestions) break;
+    if (rewards.has(question.piecesToReveal)) continue;
+    selected.push(question);
+    rewards.add(question.piecesToReveal);
+  }
+  for (const question of boardQuestions) {
+    if (selected.length >= config.maxAvailableQuestions) break;
+    if (!selected.includes(question)) selected.push(question);
+  }
+  return {
+    board,
+    availableQuestions: selected.map((question, availabilityOrder) => ({ question, availabilityOrder })),
+    remainingQuestions: boardQuestions.filter((question) => !selected.includes(question)),
+    errors: 0,
+    correctAnswers: 0,
+    quizRevealedPieces: 0,
+    penalty: 0,
+    score: 0,
+    revealedPieces: 0,
+    revealedPieceIds: [],
+    status: 'active',
+  };
+}
 
 /**
- * Zwraca identyfikator losowego nieodsłoniętego pola albo `null`, gdy wszystkie pola są odsłonięte.
- * Podanie własnego źródła losowości pozwala powtórzyć wybór pola w testach.
+ * Zwraca losowe nieodsłonięte pola bez powtórzeń, najwyżej tyle, ile pozostało pustych pól.
+ * Podanie własnego źródła losowości pozwala powtórzyć wybór pól.
  */
-export const selectRandomUnrevealedPiece = (
+export const selectRandomUnrevealedPieces = (
   totalPieces: number,
   revealedPieces: readonly number[],
+  count: number,
   random: RandomSource = Math.random,
-): number | null => {
+): number[] => {
   const available = Array.from({ length: Math.max(0, totalPieces) }, (_, index) => index)
     .filter((index) => !revealedPieces.includes(index));
-  if (available.length === 0) return null;
-  const index = Math.min(available.length - 1, Math.floor(random() * available.length));
-  return available[index];
+  const selected: number[] = [];
+  while (selected.length < count && available.length > 0) {
+    const index = Math.min(available.length - 1, Math.floor(random() * available.length));
+    selected.push(available.splice(index, 1)[0]);
+  }
+  return selected;
 };
 
 const makeResult = (session: GameSession, isSuccess: boolean): GameResult => ({
@@ -103,23 +119,25 @@ export function buildResultToSave(
 
 function recordError(session: GameSession, penalty: number, config: GameConfig): GameSession {
   const errors = session.errors + 1;
-  const score = Math.max(0, session.score - penalty);
+  const score = session.score - penalty;
   const next = { ...session, errors, score, penalty: session.penalty + penalty };
   if (errors < config.maxErrors) return next;
   return { ...next, status: 'failure', result: makeResult(next, false) };
 }
 
-// Odsłonięcie ostatniego pola kończy próbę i dolicza premię.
-function revealPiece(session: GameSession, pieceId: number, points: number, config: GameConfig): GameSession {
-  const revealedPieceIds = [...session.revealedPieceIds, pieceId];
+// Jedna aktualizacja wszystkich odsłanianych pól nalicza premię za ukończenie najwyżej raz.
+function revealPieces(session: GameSession, pieceIds: readonly number[], points: number, config: GameConfig): GameSession {
+  const revealedPieceIds = [...session.revealedPieceIds, ...pieceIds];
   const revealedPieces = revealedPieceIds.length;
   const isSuccess = revealedPieces === getTotalPieces(session.board);
   const bonus = isSuccess ? config.completionBonus : 0;
+  const score = session.score + points + bonus;
   const next: GameSession = {
     ...session,
     revealedPieces,
     revealedPieceIds,
-    score: session.score + points + bonus,
+    // Ograniczenie dopiero przy sukcesie zachowuje kary za błędy z początku rozgrywki.
+    score: isSuccess ? Math.max(0, score) : score,
   };
   if (!isSuccess) return next;
   return { ...next, status: 'success', result: makeResult(next, true) };
@@ -131,7 +149,12 @@ function replaceQuestion(session: GameSession, questionId: string): GameSession 
   const index = session.availableQuestions.findIndex(({ question }) => question.id === questionId);
   if (index === -1) return session;
 
-  const [replacement, ...remainingQuestions] = session.remainingQuestions;
+  // Pula zachowuje wylosowaną kolejność, więc pierwsze pasujące pytanie jest losowym wyborem o tej samej nagrodzie.
+  const reward = session.availableQuestions[index].question.piecesToReveal;
+  const matchingIndex = session.remainingQuestions.findIndex((question) => question.piecesToReveal === reward);
+  const replacementIndex = matchingIndex === -1 ? 0 : matchingIndex;
+  const remainingQuestions = [...session.remainingQuestions];
+  const [replacement] = remainingQuestions.splice(replacementIndex, 1);
   const availableQuestions = [...session.availableQuestions];
   if (replacement) {
     const availabilityOrder = Math.max(...availableQuestions.map((entry) => entry.availabilityOrder)) + 1;
@@ -170,7 +193,7 @@ export const reduceGameSession = (
     // Zajęte pole lub odsłonięty puzzel pomijamy bez naliczania błędu.
     if (!isAvailablePiece(session, pieceId) || !isAvailablePiece(session, fieldId)) return session;
     return pieceId === fieldId
-      ? replaceOldestQuestion(revealPiece(session, pieceId, config.pointsPerPlacedPiece, config))
+      ? replaceOldestQuestion(revealPieces(session, [pieceId], config.pointsPerPlacedPiece, config))
       : recordError(session, config.penaltyPerWrongPlacement, config);
   }
 
@@ -181,13 +204,13 @@ export const reduceGameSession = (
     return recordError(session, config.penaltyPerError, config);
   }
 
-  const piece = selectRandomUnrevealedPiece(getTotalPieces(session.board), session.revealedPieceIds, random);
-  // Liczniki quizu aktualizujemy przed odsłonięciem pola, które może zakończyć próbę.
-  return piece === null ? session : replaceQuestion(revealPiece({
+  const pieces = selectRandomUnrevealedPieces(getTotalPieces(session.board), session.revealedPieceIds, question.piecesToReveal, random);
+  // Liczba odpowiedzi i liczba rzeczywiście odsłoniętych pól są rejestrowane niezależnie przed ewentualnym sukcesem.
+  return pieces.length === 0 ? session : replaceQuestion(revealPieces({
     ...session,
     correctAnswers: session.correctAnswers + 1,
-    quizRevealedPieces: session.quizRevealedPieces + 1,
-  }, piece, config.pointsPerCorrectAnswer, config), question.id);
+    quizRevealedPieces: session.quizRevealedPieces + pieces.length,
+  }, pieces, config.pointsPerCorrectAnswer * pieces.length, config), question.id);
 };
 
 export const submitAnswer = (

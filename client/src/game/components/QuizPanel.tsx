@@ -1,12 +1,13 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import puzzleIcon from '../../../assets/icons/puzzle.png';
 import { brassColors, colors } from '../../config/theme';
 import type { Question } from '../../models/content';
 import type { GameAnswer } from '../../models/game';
 import type { GameTheme } from '../gameTheme';
 import type { AnswerFeedback } from '../useGameSession';
 
-const letters = ['A', 'B', 'C'] as const;
+const letters = ['A', 'B', 'C', 'D', 'E'] as const;
 
 type Props = {
   questions: readonly Question[];
@@ -31,12 +32,17 @@ export function QuizPanel({ questions, expandedQuestionId, onToggleQuestion, onA
             <View style={[styles.questionGroup, expanded && { backgroundColor: theme.highlight }]}>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={`${question.text} Liczba odsłanianych puzzli: ${question.piecesToReveal}.`}
                 accessibilityState={{ disabled: locked, expanded }}
                 disabled={locked}
                 onPress={() => onToggleQuestion(question.id)}
                 style={({ pressed }) => [styles.questionButton, pressed && { backgroundColor: theme.highlight }]}
               >
                 <Text style={[styles.question, expanded && { color: theme.accent }]}>{question.text}</Text>
+                <View style={styles.reward}>
+                  <Image accessible={false} source={puzzleIcon} style={[styles.rewardIcon, { tintColor: theme.accent }]} />
+                  <Text accessible={false} style={[styles.rewardText, { color: theme.accent }]}>{question.piecesToReveal}</Text>
+                </View>
                 <Text accessible={false} style={[styles.indicator, { color: theme.accent }]}>{expanded ? '⌃' : '⌄'}</Text>
               </Pressable>
               {expanded && (
@@ -89,6 +95,9 @@ const styles = StyleSheet.create({
   questionButton: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, minHeight: 44 },
   question: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '700' },
   indicator: { fontSize: 20, fontWeight: '700' },
+  reward: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  rewardIcon: { width: 18, height: 18 },
+  rewardText: { fontSize: 14, fontWeight: '700' },
   options: { paddingLeft: 18, paddingRight: 10, paddingBottom: 8 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255, 255, 255, 0.17)' },
   option: {

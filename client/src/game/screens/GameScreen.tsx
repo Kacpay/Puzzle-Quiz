@@ -176,7 +176,7 @@ function GameView({ boardId }: { boardId: string }) {
                 pieceIds={pieceIds}
                 pieceImages={pieceImages}
                 revealedPieceIds={session.revealedPieceIds}
-                flashPieceId={feedback?.revealedPieceId}
+                flashPieceIds={feedback?.revealedPieceIds}
                 flashDuration={feedback?.kind === 'placement' ? puzzlePlacementFeedbackMs : answerFeedbackMs}
                 highlighted={isBoardHighlighted}
                 registerField={drag.registerField}

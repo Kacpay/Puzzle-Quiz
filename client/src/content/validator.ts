@@ -10,6 +10,7 @@ export type ContentValidationCode =
   | 'board_category_missing'
   | 'question_board_missing'
   | 'invalid_question_options'
+  | 'invalid_pieces_to_reveal'
   | 'invalid_grid_dimensions'
   | 'invalid_puzzle_images'
   | 'insufficient_questions';
@@ -74,7 +75,7 @@ export const validateContent = ({
   ];
 
   const categoryIds = new Set(contentCategories.map((category) => category.id));
-  const boardIds = new Set(contentBoards.map((board) => board.id));
+  const boardsById = new Map(contentBoards.map((board) => [board.id, board]));
 
   contentBoards.forEach((board) => {
     if (!categoryIds.has(board.categoryId)) {
@@ -110,21 +111,28 @@ export const validateContent = ({
       });
     }
 
-    const questionCount = contentQuestions.filter((question) => question.boardId === board.id).length;
-    // Domyślnie quiz pozwala odkryć wszystkie pola; krótszą pulę ustalamy osobno dla wybranych plansz.
-    const minimumQuestionCount = board.minimumQuestionCount ?? pieceCount;
-    if (!Number.isInteger(minimumQuestionCount) || minimumQuestionCount < 1 || questionCount < minimumQuestionCount) {
+    const boardQuestions = contentQuestions.filter((question) => question.boardId === board.id);
+    const revealPotential = boardQuestions.reduce((sum, question) => sum + question.piecesToReveal, 0);
+    // Indywidualne minimum liczby pytań pozwala dopuścić plansze wymagające ręcznego układania.
+    const minimum = board.minimumQuestionCount;
+    const sufficient = minimum === undefined
+      ? revealPotential >= pieceCount
+      : Number.isInteger(minimum) && minimum >= 1 && boardQuestions.length >= minimum;
+    if (!sufficient) {
       diagnostics.push({
         code: 'insufficient_questions',
         entityId: board.id,
         boardId: board.id,
-        message: `Board "${board.id}" has ${questionCount} question(s), but needs a valid minimum of ${minimumQuestionCount}.`,
+        message: minimum === undefined
+          ? `Board "${board.id}" has a reveal potential of ${revealPotential}, but needs ${pieceCount}.`
+          : `Board "${board.id}" has ${boardQuestions.length} question(s), but needs a valid minimum of ${minimum}.`,
       });
     }
   });
 
   contentQuestions.forEach((question) => {
-    if (!boardIds.has(question.boardId)) {
+    const board = boardsById.get(question.boardId);
+    if (!board) {
       diagnostics.push({
         code: 'question_board_missing',
         entityId: question.id,
@@ -133,23 +141,34 @@ export const validateContent = ({
       });
     }
 
+    if (!Number.isInteger(question.piecesToReveal) || question.piecesToReveal < 1 ||
+      (board && question.piecesToReveal > board.grid.rows * board.grid.columns)) {
+      diagnostics.push({
+        code: 'invalid_pieces_to_reveal',
+        entityId: question.id,
+        boardId: question.boardId,
+        message: `Question "${question.id}" must reveal a positive integer number of pieces within the board size.`,
+      });
+    }
+
+    const requiredOptionCount = Math.min(5, question.piecesToReveal + 2);
     if (
       question.type !== 'single_choice' ||
       !Array.isArray(question.options) ||
-      question.options.length !== 3 ||
+      question.options.length !== requiredOptionCount ||
       Array.from(question.options).some((option) =>
         typeof option?.id !== 'string' || !option.id.trim() ||
         typeof option.label !== 'string' || !option.label.trim(),
       ) ||
-      new Set(question.options.map(({ id }) => id.trim())).size !== 3 ||
-      new Set(question.options.map(({ label }) => label.trim().toLowerCase())).size !== 3 ||
+      new Set(question.options.map(({ id }) => id.trim())).size !== question.options.length ||
+      new Set(question.options.map(({ label }) => label.trim().toLowerCase())).size !== question.options.length ||
       !question.options.some(({ id }) => id === question.correctOptionId)
     ) {
       diagnostics.push({
         code: 'invalid_question_options',
         entityId: question.id,
         boardId: question.boardId,
-        message: `Question "${question.id}" must have three distinct options and one valid correct option ID.`,
+        message: `Question "${question.id}" must have ${requiredOptionCount} distinct options and one valid correct option ID.`,
       });
     }
   });

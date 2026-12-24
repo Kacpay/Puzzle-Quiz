@@ -3,6 +3,7 @@ import type { Question } from '../models/content';
 export const questions: Question[] = [
   {
     id: 'solar-1',
+    piecesToReveal: 1,
     boardId: 'solar-system',
     type: 'single_choice',
     text: 'Która planeta jest najbliżej Słońca?',
@@ -15,6 +16,7 @@ export const questions: Question[] = [
   },
   {
     id: 'solar-2',
+    piecesToReveal: 1,
     boardId: 'solar-system',
     type: 'single_choice',
     text: 'Która planeta Układu Słonecznego jest największa?',
@@ -27,6 +29,7 @@ export const questions: Question[] = [
   },
   {
     id: 'solar-3',
+    piecesToReveal: 3,
     boardId: 'solar-system',
     type: 'single_choice',
     text: 'Która planeta słynie z wyraźnych pierścieni?',
@@ -34,11 +37,14 @@ export const questions: Question[] = [
       { id: 'saturn', label: 'Saturn' },
       { id: 'earth', label: 'Ziemia' },
       { id: 'neptune', label: 'Neptun' },
+      { id: 'mercury', label: 'Merkury' },
+      { id: 'venus', label: 'Wenus' },
     ],
     correctOptionId: 'saturn',
   },
   {
     id: 'solar-4',
+    piecesToReveal: 2,
     boardId: 'solar-system',
     type: 'single_choice',
     text: 'Którą planetą od Słońca jest Ziemia?',
@@ -46,11 +52,13 @@ export const questions: Question[] = [
       { id: 'second', label: 'Drugą' },
       { id: 'third', label: 'Trzecią' },
       { id: 'fourth', label: 'Czwartą' },
+      { id: 'fifth', label: 'Piątą' },
     ],
     correctOptionId: 'third',
   },
   {
     id: 'solar-5',
+    piecesToReveal: 1,
     boardId: 'solar-system',
     type: 'single_choice',
     text: 'Która planeta jest nazywana Czerwoną Planetą?',
@@ -63,6 +71,7 @@ export const questions: Question[] = [
   },
   {
     id: 'solar-6',
+    piecesToReveal: 1,
     boardId: 'solar-system',
     type: 'single_choice',
     text: 'Jak nazywa się naturalny satelita Ziemi?',
@@ -75,6 +84,7 @@ export const questions: Question[] = [
   },
   {
     id: 'egypt-1',
+    piecesToReveal: 1,
     boardId: 'ancient-egypt',
     type: 'single_choice',
     text: 'Nad jaką rzeką rozwinęła się cywilizacja Egiptu?',
@@ -87,6 +97,7 @@ export const questions: Question[] = [
   },
   {
     id: 'egypt-2',
+    piecesToReveal: 1,
     boardId: 'ancient-egypt',
     type: 'single_choice',
     text: 'Jak nazywają się znaki pisma widoczne na ścianach starożytnych egipskich świątyń?',
@@ -99,6 +110,7 @@ export const questions: Question[] = [
   },
   {
     id: 'egypt-3',
+    piecesToReveal: 2,
     boardId: 'ancient-egypt',
     type: 'single_choice',
     text: 'Jak nazywali się władcy starożytnego Egiptu?',
@@ -106,11 +118,13 @@ export const questions: Question[] = [
       { id: 'pharaohs', label: 'Faraonowie' },
       { id: 'senators', label: 'Senatorowie' },
       { id: 'consuls', label: 'Konsulowie' },
+      { id: 'emperors', label: 'Cesarze' },
     ],
     correctOptionId: 'pharaohs',
   },
   {
     id: 'egypt-4',
+    piecesToReveal: 3,
     boardId: 'ancient-egypt',
     type: 'single_choice',
     text: 'Jak nazywał się materiał do pisania wyrabiany przez Egipcjan z łodyg rośliny rosnącej nad Nilem?',
@@ -118,12 +132,15 @@ export const questions: Question[] = [
       { id: 'parchment', label: 'Pergamin' },
       { id: 'linen', label: 'Len' },
       { id: 'papyrus', label: 'Papirus' },
+      { id: 'silk', label: 'Jedwab' },
+      { id: 'clay', label: 'Glina' },
     ],
     correctOptionId: 'papyrus',
   },
   // Pytania łatwiejsze — Błękitna Planeta.
   {
     id: 'blue-1',
+    piecesToReveal: 1,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Dlaczego Ziemię nazywa się Błękitną Planetą?',
@@ -136,6 +153,7 @@ export const questions: Question[] = [
   },
   {
     id: 'blue-2',
+    piecesToReveal: 1,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Jakim typem planety jest Ziemia?',
@@ -148,6 +166,7 @@ export const questions: Question[] = [
   },
   {
     id: 'blue-3',
+    piecesToReveal: 1,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Ile czasu zajmuje Ziemi pełny obieg wokół Słońca?',
@@ -160,6 +179,7 @@ export const questions: Question[] = [
   },
   {
     id: 'blue-4',
+    piecesToReveal: 1,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Ile procent powierzchni Ziemi pokrywa woda?',
@@ -172,6 +192,7 @@ export const questions: Question[] = [
   },
   {
     id: 'blue-5',
+    piecesToReveal: 1,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Co utrzymuje Księżyc na orbicie wokół Ziemi?',
@@ -184,6 +205,7 @@ export const questions: Question[] = [
   },
   {
     id: 'blue-6',
+    piecesToReveal: 1,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Dlaczego oświetlona strona Ziemi jest jasna, gdy patrzymy z kosmosu?',
@@ -196,6 +218,7 @@ export const questions: Question[] = [
   },
   {
     id: 'blue-7',
+    piecesToReveal: 1,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Co powoduje następowanie dnia i nocy?',
@@ -208,6 +231,7 @@ export const questions: Question[] = [
   },
   {
     id: 'blue-8',
+    piecesToReveal: 1,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Ile godzin trwa średnia doba słoneczna na Ziemi?',
@@ -221,6 +245,7 @@ export const questions: Question[] = [
   // Pytania o średnim poziomie trudności.
   {
     id: 'blue-9',
+    piecesToReveal: 2,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Który gaz występuje najliczniej w atmosferze Ziemi?',
@@ -228,11 +253,13 @@ export const questions: Question[] = [
       { id: 'a', label: 'Tlen' },
       { id: 'b', label: 'Dwutlenek węgla' },
       { id: 'c', label: 'Azot' },
+      { id: 'd', label: 'Argon' },
     ],
     correctOptionId: 'c',
   },
   {
     id: 'blue-10',
+    piecesToReveal: 2,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Kiedy może dojść do zaćmienia Słońca?',
@@ -240,11 +267,13 @@ export const questions: Question[] = [
       { id: 'a', label: 'Gdy Ziemia zasłania Księżyc przed Słońcem' },
       { id: 'b', label: 'Gdy Księżyc zasłania Słońce obserwatorowi na Ziemi' },
       { id: 'c', label: 'Gdy Mars zasłania Księżyc' },
+      { id: 'd', label: 'Gdy Ziemia znajduje się między Marsem a Słońcem' },
     ],
     correctOptionId: 'b',
   },
   {
     id: 'blue-11',
+    piecesToReveal: 2,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Jaka jest główna przyczyna występowania pór roku?',
@@ -252,11 +281,13 @@ export const questions: Question[] = [
       { id: 'a', label: 'Nachylenie osi Ziemi' },
       { id: 'b', label: 'Zmiany prędkości obrotu Ziemi' },
       { id: 'c', label: 'Fazy Księżyca' },
+      { id: 'd', label: 'Zmiany odległości Ziemi od Słońca' },
     ],
     correctOptionId: 'a',
   },
   {
     id: 'blue-12',
+    piecesToReveal: 2,
     boardId: 'blue-planet',
     type: 'single_choice',
     text: 'Ile czasu średnio potrzebuje światło Słońca, aby dotrzeć do Ziemi?',
@@ -264,12 +295,14 @@ export const questions: Question[] = [
       { id: 'a', label: 'Około 8 sekund' },
       { id: 'b', label: 'Około 1 godziny' },
       { id: 'c', label: 'Około 8 minut' },
+      { id: 'd', label: 'Około 30 minut' },
     ],
     correctOptionId: 'c',
   },
   // Pytania łatwiejsze — Dar Nilu.
   {
     id: 'nile-1',
+    piecesToReveal: 1,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Nad jaką rzeką rozwinęła się cywilizacja starożytnego Egiptu?',
@@ -282,6 +315,7 @@ export const questions: Question[] = [
   },
   {
     id: 'nile-2',
+    piecesToReveal: 1,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Jak nazywali się władcy starożytnego Egiptu?',
@@ -294,6 +328,7 @@ export const questions: Question[] = [
   },
   {
     id: 'nile-3',
+    piecesToReveal: 1,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Jak nazywa się słynny posąg z ciałem lwa i ludzką głową?',
@@ -306,6 +341,7 @@ export const questions: Question[] = [
   },
   {
     id: 'nile-4',
+    piecesToReveal: 1,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Jaką funkcję pełniły wielkie piramidy w Gizie?',
@@ -318,6 +354,7 @@ export const questions: Question[] = [
   },
   {
     id: 'nile-5',
+    piecesToReveal: 1,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Gdzie znajduje się Wielki Sfinks?',
@@ -330,6 +367,7 @@ export const questions: Question[] = [
   },
   {
     id: 'nile-6',
+    piecesToReveal: 1,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Jak nazywało się pismo obrazkowe starożytnych Egipcjan?',
@@ -342,6 +380,7 @@ export const questions: Question[] = [
   },
   {
     id: 'nile-7',
+    piecesToReveal: 1,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Jak nazywał się materiał do pisania wytwarzany z rośliny rosnącej nad Nilem?',
@@ -354,6 +393,7 @@ export const questions: Question[] = [
   },
   {
     id: 'nile-8',
+    piecesToReveal: 1,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Jak nazywa się zachowane dzięki specjalnym zabiegom ciało zmarłego?',
@@ -367,6 +407,7 @@ export const questions: Question[] = [
   // Pytania o średnim poziomie trudności.
   {
     id: 'nile-9',
+    piecesToReveal: 2,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Co pozostawiały coroczne wylewy Nilu na polach?',
@@ -374,11 +415,13 @@ export const questions: Question[] = [
       { id: 'a', label: 'Sól' },
       { id: 'b', label: 'Piasek pustynny' },
       { id: 'c', label: 'Żyzny muł' },
+      { id: 'd', label: 'Żwir' },
     ],
     correctOptionId: 'c',
   },
   {
     id: 'nile-10',
+    piecesToReveal: 2,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Dla którego faraona zbudowano największą piramidę w Gizie?',
@@ -386,11 +429,13 @@ export const questions: Question[] = [
       { id: 'a', label: 'Ramzesa II' },
       { id: 'b', label: 'Cheopsa' },
       { id: 'c', label: 'Tutanchamona' },
+      { id: 'd', label: 'Mykerinosa' },
     ],
     correctOptionId: 'b',
   },
   {
     id: 'nile-11',
+    piecesToReveal: 2,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Które odkrycie pomogło odczytać egipskie hieroglify?',
@@ -398,11 +443,13 @@ export const questions: Question[] = [
       { id: 'a', label: 'Kamień z Rosetty' },
       { id: 'b', label: 'Kodeks Hammurabiego' },
       { id: 'c', label: 'Dysk z Fajstos' },
+      { id: 'd', label: 'Kodeks Justyniana' },
     ],
     correctOptionId: 'a',
   },
   {
     id: 'nile-12',
+    piecesToReveal: 2,
     boardId: 'gift-of-the-nile',
     type: 'single_choice',
     text: 'Który egipski bóg był związany ze Słońcem?',
@@ -410,6 +457,7 @@ export const questions: Question[] = [
       { id: 'a', label: 'Ozyrys' },
       { id: 'b', label: 'Anubis' },
       { id: 'c', label: 'Ra' },
+      { id: 'd', label: 'Ptah' },
     ],
     correctOptionId: 'c',
   },
