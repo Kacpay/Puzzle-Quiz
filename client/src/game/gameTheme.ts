@@ -9,6 +9,7 @@ export type GameTheme = {
   emptyField: string;
   piece: string;
   accent: string;
+  answerText: string;
 };
 
 const science: GameTheme = {
@@ -19,6 +20,7 @@ const science: GameTheme = {
   emptyField: 'rgba(7, 18, 34, 0.23)',
   piece: '#264F65',
   accent: '#A9E0EE',
+  answerText: '#F3E6CF',
 };
 
 const history: GameTheme = {
@@ -29,6 +31,7 @@ const history: GameTheme = {
   emptyField: 'rgba(24, 22, 12, 0.23)',
   piece: '#514D34',
   accent: '#EFDAA6',
+  answerText: '#E8EDF2',
 };
 
 export function getGameTheme(categoryId?: string): GameTheme {
