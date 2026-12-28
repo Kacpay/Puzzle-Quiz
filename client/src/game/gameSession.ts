@@ -144,12 +144,13 @@ function revealPieces(session: GameSession, pieceIds: readonly number[], points:
 }
 
 // Nowe pytanie zajmuje miejsce poprzedniego, ale otrzymuje nowszą kolejność udostępnienia.
-function replaceQuestion(session: GameSession, questionId: string): GameSession {
+function replaceQuestion(session: GameSession, questionId: string, returnToPool = false): GameSession {
   if (session.status !== 'active') return session;
   const index = session.availableQuestions.findIndex(({ question }) => question.id === questionId);
   if (index === -1) return session;
+  if (returnToPool && session.remainingQuestions.length === 0) return session;
 
-  // Pula zachowuje wylosowaną kolejność, więc pierwsze pasujące pytanie jest losowym wyborem o tej samej nagrodzie.
+  // Wybieramy pierwsze pasujące pytanie z kolejki utworzonej przez losowanie i późniejsze wymiany.
   const reward = session.availableQuestions[index].question.piecesToReveal;
   const matchingIndex = session.remainingQuestions.findIndex((question) => question.piecesToReveal === reward);
   const replacementIndex = matchingIndex === -1 ? 0 : matchingIndex;
@@ -157,6 +158,8 @@ function replaceQuestion(session: GameSession, questionId: string): GameSession 
   const [replacement] = remainingQuestions.splice(replacementIndex, 1);
   const availableQuestions = [...session.availableQuestions];
   if (replacement) {
+    // Po ułożeniu puzzla nierozwiązane pytanie wraca na koniec puli dopiero po wyborze następcy.
+    if (returnToPool) remainingQuestions.push(availableQuestions[index].question);
     const availabilityOrder = Math.max(...availableQuestions.map((entry) => entry.availabilityOrder)) + 1;
     availableQuestions[index] = { question: replacement, availabilityOrder };
   } else {
@@ -168,7 +171,7 @@ function replaceQuestion(session: GameSession, questionId: string): GameSession 
 function replaceOldestQuestion(session: GameSession): GameSession {
   const oldest = session.availableQuestions.reduce<AvailableQuestion | undefined>((oldest, entry) =>
     !oldest || entry.availabilityOrder < oldest.availabilityOrder ? entry : oldest, undefined);
-  return oldest ? replaceQuestion(session, oldest.question.id) : session;
+  return oldest ? replaceQuestion(session, oldest.question.id, true) : session;
 }
 
 function isAvailablePiece(session: GameSession, pieceId: number): boolean {
