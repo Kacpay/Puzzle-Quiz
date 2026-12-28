@@ -1,6 +1,7 @@
 import type { GameAttempt } from './progress';
 
 export type GameConfig = {
+  maxAvailableQuestions: number;
   maxErrors: number;
   pointsPerCorrectAnswer: number;
   penaltyPerError: number;
@@ -14,7 +15,7 @@ export type GameStatus = 'active' | 'success' | 'failure';
 export type GameAnswer = string;
 
 export type GameEvent =
-  | { type: 'answer_submitted'; answer: GameAnswer }
+  | { type: 'answer_submitted'; questionId: string; answer: GameAnswer }
   | { type: 'puzzle_placed'; pieceId: number; fieldId: number };
 
 export type GameResult = {

@@ -10,7 +10,7 @@ type Props = {
   pieceIds: readonly number[];
   pieceImages?: Board['pieceImages'];
   revealedPieceIds: readonly number[];
-  flashPieceId?: number;
+  flashPieceIds?: readonly number[];
   flashDuration: number;
   highlighted?: boolean;
   registerField: (fieldId: number, view: View | null) => void;
@@ -19,7 +19,7 @@ type Props = {
 };
 
 export function PuzzleBoard({
-  grid, pieceIds, pieceImages, revealedPieceIds, flashPieceId, flashDuration, highlighted, registerField, size, theme,
+  grid, pieceIds, pieceImages, revealedPieceIds, flashPieceIds, flashDuration, highlighted, registerField, size, theme,
 }: Props) {
   // Fragmenty ilustracji muszą stykać się krawędziami po ułożeniu.
   const hasImage = pieceImages !== undefined;
@@ -40,7 +40,7 @@ export function PuzzleBoard({
               pieceId={pieceId}
               image={pieceImages?.[pieceId]}
               revealed={revealedPieceIds.includes(pieceId)}
-              flashDuration={pieceId === flashPieceId ? flashDuration : undefined}
+              flashDuration={flashPieceIds?.includes(pieceId) ? flashDuration : undefined}
               registerField={registerField}
               theme={theme}
             />

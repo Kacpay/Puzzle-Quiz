@@ -34,8 +34,8 @@ function GameView({ boardId }: { boardId: string }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const {
-    board, session, question, feedback, answerFeedback, result, totalPieces, trayPieceOrder, maxErrors,
-    saveState, answer, placePiece, retrySave, isCurrentPlayer,
+    board, session, questions, expandedQuestionId, feedback, answerFeedback, result, totalPieces, trayPieceOrder, maxErrors,
+    saveState, toggleQuestion, answer, placePiece, retrySave, isCurrentPlayer,
   } = useGameSession(boardId);
   // usePuzzleDrag przekazuje identyfikatory puzzla i pola do placePiece z useGameSession.
   const drag = usePuzzleDrag(placePiece);
@@ -134,7 +134,8 @@ function GameView({ boardId }: { boardId: string }) {
   const pieceIds = Array.from({ length: totalPieces }, (_, index) => index);
   // Identyfikator puzzla wybiera ten sam obraz w panelu, na układance i pod palcem.
   const pieceImages = board?.pieceImages;
-  const hasPlayableContent = board && session && session.questions.length > 0;
+  // Wyczerpanie pytań podczas próby nie blokuje dalszego ręcznego układania.
+  const hasPlayableContent = board && session && (session.availableQuestions.length > 0 || session.revealedPieces > 0);
   const showActivityPanel = !boardSettled && (success || session?.status === 'active' || !!feedback || dragging);
   const isActivityDisabled = dragging || !!feedback || session?.status !== 'active';
   const isBoardHighlighted = boardSettled && !presentationComplete;
@@ -175,7 +176,7 @@ function GameView({ boardId }: { boardId: string }) {
                 pieceIds={pieceIds}
                 pieceImages={pieceImages}
                 revealedPieceIds={session.revealedPieceIds}
-                flashPieceId={feedback?.revealedPieceId}
+                flashPieceIds={feedback?.revealedPieceIds}
                 flashDuration={feedback?.kind === 'placement' ? puzzlePlacementFeedbackMs : answerFeedbackMs}
                 highlighted={isBoardHighlighted}
                 registerField={drag.registerField}
@@ -192,10 +193,12 @@ function GameView({ boardId }: { boardId: string }) {
                   theme={theme}
                   interactionLocked={dragging || success}
                   quiz={
-                    question ? <QuizPanel
-                      question={question}
-                      // QuizPanel przekazuje identyfikator opcji do answer z useGameSession. Aktywny gest blokuje odpowiedź.
-                      onAnswer={(option) => { if (!drag.isActive()) answer(option); }}
+                    questions.length > 0 ? <QuizPanel
+                      questions={questions}
+                      expandedQuestionId={expandedQuestionId}
+                      onToggleQuestion={(questionId) => { if (!drag.isActive()) toggleQuestion(questionId); }}
+                      // QuizPanel przekazuje identyfikatory pytania i opcji do answer z useGameSession.
+                      onAnswer={(questionId, optionId) => { if (!drag.isActive()) answer(questionId, optionId); }}
                       theme={theme}
                       feedback={answerFeedback}
                       disabled={isActivityDisabled}
