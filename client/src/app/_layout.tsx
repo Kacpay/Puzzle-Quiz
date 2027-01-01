@@ -50,7 +50,6 @@ function SessionStack() {
       <ThemeProvider value={stackTheme}>
         <SharedBottomNavigation>
           <Stack
-            initialRouteName={access.entry ? 'index' : 'categories'}
             screenOptions={{
               contentStyle: { backgroundColor: 'transparent' },
             }}

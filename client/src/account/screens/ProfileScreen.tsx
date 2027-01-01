@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CommonActions, useNavigation } from 'expo-router/react-navigation';
+import { useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { commonStyles, libraryColors, libraryStyles } from '../../config/theme';
 import { signOut } from '../accountService';
@@ -13,13 +13,13 @@ export function ProfileScreen() {
 
 function ProfileView() {
   const { session, isGuest, leaveGuest } = useSession();
-  const navigation = useNavigation();
+  const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   function returnToWelcome() {
-    // Reset usuwa formularz z historii również po wejściu jako gość z logowania lub rejestracji.
-    navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'index' }] }));
+    // Powrót do powitania usuwa także formularz z historii, a zmiana stanu gościa zamyka trasy główne.
+    router.dismissTo('/');
     leaveGuest();
   }
 
