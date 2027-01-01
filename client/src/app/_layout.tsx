@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { startProgressSync } from '../progress/autoSync';
-import { Stack } from 'expo-router';
-import { ThemeProvider, useTheme } from 'expo-router/react-navigation';
+import { Stack, ThemeProvider, useTheme } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
@@ -50,16 +49,16 @@ function SessionStack() {
       <ThemeProvider value={stackTheme}>
         <SharedBottomNavigation>
           <Stack
-            initialRouteName={access.entry ? 'index' : 'categories'}
             screenOptions={{
               contentStyle: { backgroundColor: 'transparent' },
             }}
           >
-            <Stack.Protected guard={access.entry}>
+            {/* SDK 58 nie gwarantuje wyboru pierwszego zadeklarowanego ekranu po zmianie ochrony. */}
+            <Stack.Protected guard={access.entry} redirectTo="categories">
               <Stack.Screen name="index" options={entryScreenOptions} />
               <Stack.Screen name="auth" options={entryScreenOptions} />
             </Stack.Protected>
-            <Stack.Protected guard={access.main}>
+            <Stack.Protected guard={access.main} redirectTo="index">
               <Stack.Screen name="categories" options={{ title: 'Kategorie', headerShown: false }} />
               <Stack.Screen name="boards" options={({ route }) => {
                 const categoryId = route.params && 'categoryId' in route.params ? route.params.categoryId : undefined;

@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Animated, BackHandler, Easing, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
+import { useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '../../account/SessionProvider';
@@ -30,7 +29,6 @@ export function GameScreen() {
 
 function GameView({ boardId }: { boardId: string }) {
   const router = useRouter();
-  const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const {
@@ -42,6 +40,7 @@ function GameView({ boardId }: { boardId: string }) {
   const dragging = drag.pieceId !== undefined;
   const navigated = useRef(false);
   const [exitConfirmation, setExitConfirmation] = useState(false);
+  const [exitApproved, setExitApproved] = useState(false);
   const [screenHeight, setScreenHeight] = useState(0);
   const [headerHeight, setHeaderHeight] = useState(44);
   const [boardCenter, setBoardCenter] = useState<number>();
@@ -98,14 +97,22 @@ function GameView({ boardId }: { boardId: string }) {
   }, [dragging, feedback, result, presentationComplete, saveState.status, router, isCurrentPlayer]));
 
   const { cancel: cancelDrag } = drag;
+  const disablePrevention = usePreventRemove(
+    session?.status === 'active' && !exitApproved && isCurrentPlayer(),
+    () => requestExit(),
+  );
+
   const exitGame = useCallback(() => {
     if (navigated.current || !isCurrentPlayer()) return;
     navigated.current = true;
     cancelDrag();
     setExitConfirmation(false);
+    // SDK 58 wymaga wyłączenia ochrony przed zatwierdzonym przejściem na inną trasę.
+    setExitApproved(true);
+    disablePrevention();
     if (board) router.dismissTo({ pathname: '/boards', params: { categoryId: board.categoryId } });
     else router.replace('/categories');
-  }, [board, cancelDrag, isCurrentPlayer, router]);
+  }, [board, cancelDrag, disablePrevention, isCurrentPlayer, router]);
 
   const requestExit = useCallback(() => {
     if (navigated.current || !isCurrentPlayer()) return;
@@ -116,12 +123,6 @@ function GameView({ boardId }: { boardId: string }) {
       exitGame();
     }
   }, [cancelDrag, exitGame, isCurrentPlayer, session?.status]);
-
-  usePreventRemove(session?.status === 'active' && isCurrentPlayer(), ({ data }) => {
-    // Zatwierdzone wyjście uruchamia dismissTo i może kontynuować przechwyconą akcję nawigacji.
-    if (navigated.current) navigation.dispatch(data.action);
-    else requestExit();
-  });
 
   useFocusEffect(useCallback(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {

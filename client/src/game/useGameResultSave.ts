@@ -1,6 +1,6 @@
 import { useCallback, useReducer, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { uuid } from 'expo-modules-core';
+import { uuid } from 'expo';
 
 import { gameConfig } from '../config/gameConfig';
 import type { GameResult } from '../models/game';

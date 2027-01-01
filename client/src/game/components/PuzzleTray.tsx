@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 import { StyleSheet, Text, View, type GestureResponderEvent, type ImageRequireSource } from 'react-native';
 
 import { colors } from '../../config/theme';
@@ -12,7 +12,7 @@ type Props = {
   theme: GameTheme;
   hiddenPieceId?: number;
   disabled: boolean;
-  onStart: (id: number, source: View, point: PuzzlePoint) => void;
+  onStart: (id: number, source: ComponentRef<typeof View>, point: PuzzlePoint) => void;
   onMove: (id: number, point: PuzzlePoint) => void;
   onRelease: (id: number, point: PuzzlePoint) => void;
   onCancel: () => void;
@@ -50,7 +50,7 @@ function TrayPiece({
   image?: ImageRequireSource;
   hidden: boolean;
 }) {
-  const source = useRef<View>(null);
+  const source = useRef<ComponentRef<typeof View>>(null);
   return (
     <View
       ref={source}
