@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, type ComponentRef } from 'react';
 import { StyleSheet, View, type ImageRequireSource } from 'react-native';
 
 import type { Board } from '../../models/content';
@@ -13,7 +13,7 @@ type Props = {
   flashPieceIds?: readonly number[];
   flashDuration: number;
   highlighted?: boolean;
-  registerField: (fieldId: number, view: View | null) => void;
+  registerField: (fieldId: number, view: ComponentRef<typeof View> | null) => void;
   size: number;
   theme: GameTheme;
 };
@@ -62,7 +62,7 @@ type FieldProps = Pick<Props, 'registerField' | 'theme'> & {
 };
 
 function PuzzleField({ pieceId, image, revealed, registerField, flashDuration, theme }: FieldProps) {
-  const ref = useCallback((view: View | null) => registerField(pieceId, view), [pieceId, registerField]);
+  const ref = useCallback((view: ComponentRef<typeof View> | null) => registerField(pieceId, view), [pieceId, registerField]);
   return (
     <View ref={ref} collapsable={false} style={styles.field}>
       {revealed ? (

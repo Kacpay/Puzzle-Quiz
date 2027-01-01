@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { startProgressSync } from '../progress/autoSync';
-import { Stack } from 'expo-router';
-import { ThemeProvider, useTheme } from 'expo-router/react-navigation';
+import { Stack, ThemeProvider, useTheme } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 

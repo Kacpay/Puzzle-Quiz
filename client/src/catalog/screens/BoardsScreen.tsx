@@ -18,7 +18,7 @@ export function BoardsScreen({ category }: { category: Category | undefined }) {
         numColumns={2}
         columnWrapperStyle={styles.row}
         ListHeaderComponent={<Text style={commonStyles.subtitle}>{category?.description ?? 'Nie znaleziono kategorii.'}</Text>}
-        ListEmptyComponent={category ? <Text style={commonStyles.subtitle}>W tej kategorii nie ma jeszcze plansz.</Text> : null}
+        ListEmptyComponent={category ? <Text style={commonStyles.subtitle}>W tej kategorii nie ma jeszcze plansz.</Text> : undefined}
         data={categoryBoards}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (

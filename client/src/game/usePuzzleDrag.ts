@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import { Animated, AppState, View } from 'react-native';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { Animated, AppState, type View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
 import { captureSessionState, isCurrentSessionState, sessionNavigation } from '../account/session';
@@ -15,7 +15,7 @@ type Drag = {
   phase: 'dragging' | 'dropping' | 'returning';
 };
 
-function measure(view: View | null): Promise<Rect | undefined> {
+function measure(view: ComponentRef<typeof View> | null): Promise<Rect | undefined> {
   if (!view) return Promise.resolve(undefined);
   return new Promise((resolve) => {
     view.measure((_x, _y, width, height, pageX, pageY) =>
@@ -29,8 +29,8 @@ function measure(view: View | null): Promise<Rect | undefined> {
  * onDrop powinno zwrócić true po odsłonięciu pola. Wynik false powoduje animację powrotu puzzla.
  */
 export function usePuzzleDrag(onDrop: (pieceId: number, fieldId: number) => boolean) {
-  const rootRef = useRef<View>(null);
-  const fields = useRef(new Map<number, View>());
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const fields = useRef(new Map<number, ComponentRef<typeof View>>());
   const active = useRef<Drag | null>(null);
   const focused = useRef(false);
   const player = useRef(captureSessionState()).current;
@@ -64,7 +64,7 @@ export function usePuzzleDrag(onDrop: (pieceId: number, fieldId: number) => bool
     };
   }, [cancel, player]));
 
-  const registerField = useCallback((fieldId: number, view: View | null) => {
+  const registerField = useCallback((fieldId: number, view: ComponentRef<typeof View> | null) => {
     if (view) fields.current.set(fieldId, view);
     else fields.current.delete(fieldId);
   }, []);
@@ -77,7 +77,7 @@ export function usePuzzleDrag(onDrop: (pieceId: number, fieldId: number) => bool
     });
   }
 
-  function start(id: number, source: View, point: PuzzlePoint) {
+  function start(id: number, source: ComponentRef<typeof View>, point: PuzzlePoint) {
     if (active.current || !focused.current || !isCurrentSessionState(player)) return;
     if (AppState.currentState !== null && AppState.currentState !== 'active') return;
 
