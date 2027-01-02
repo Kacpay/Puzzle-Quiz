@@ -1,10 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
-import { Animated, BackHandler, Easing, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, Easing, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '../../account/SessionProvider';
-import { colors, commonStyles } from '../../config/theme';
+import { getBoardAvailability } from '../../catalog/boardAvailability';
+import { colors, commonStyles, getBrassPalette } from '../../config/theme';
+import { contentCatalog } from '../../content/catalog';
+import { usePlayerProgress } from '../../progress/usePlayerProgress';
 import {
   answerFeedbackMs, puzzlePlacementFeedbackMs, successBoardCenter, successPresentationMs, successTransitionMs,
 } from '../../config/gameConfig';
@@ -23,8 +26,37 @@ import { calculateBoardSize, screenGap, screenHorizontalPadding, screenVerticalP
 export function GameScreen() {
   const { boardId } = useLocalSearchParams<{ boardId: string }>();
   const { session, isGuest } = useSession();
-  // Zmiana planszy lub tożsamości gracza tworzy nowy widok i resetuje stan rozgrywki.
-  return <GameView key={JSON.stringify([boardId, session?.userId, isGuest])} boardId={boardId} />;
+  const router = useRouter();
+  const { progress, errorMessage, retry } = usePlayerProgress();
+  const board = contentCatalog.getBoardById(boardId);
+  const availability = board && getBoardAvailability(board.categoryId, progress).get(board.id);
+  const palette = getBrassPalette(board?.categoryId);
+
+  // GameView rozpoczyna rozgrywkę dopiero po potwierdzeniu dostępności planszy dla bieżącego gracza.
+  if (availability === 'available' || availability === 'completed') {
+    return <GameView key={JSON.stringify([boardId, session?.userId, isGuest])} boardId={boardId} />;
+  }
+
+  return (
+    <SafeAreaView style={[commonStyles.screenContent, { justifyContent: 'center' }]}>
+      {!board ? <Text style={commonStyles.title}>Nie znaleziono planszy.</Text> :
+        availability === 'locked' ? <Text style={commonStyles.title}>Plansza zablokowana.</Text> :
+        errorMessage ? (
+          <>
+            <Text style={commonStyles.subtitle}>{errorMessage}</Text>
+            <PrimaryButton label="Ponów odczyt" palette={palette} onPress={retry} />
+          </>
+        ) : <ActivityIndicator color={palette.highlight} />}
+      <PrimaryButton
+        label={board ? 'Wybierz planszę' : 'Wybierz kategorię'}
+        palette={palette}
+        onPress={() => {
+          if (board) router.dismissTo({ pathname: '/boards', params: { categoryId: board.categoryId } });
+          else router.dismissTo('/categories');
+        }}
+      />
+    </SafeAreaView>
+  );
 }
 
 function GameView({ boardId }: { boardId: string }) {
