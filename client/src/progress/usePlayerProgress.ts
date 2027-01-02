@@ -9,8 +9,11 @@ import { synchronizeProgress } from './syncProgress';
 /** Odczytuje postęp lokalny i odświeża go po zapisach, niezależnie od dostępności sieci. */
 export function usePlayerProgress() {
   const { session, isGuest } = useSession();
-  const [progress, setProgress] = useState<LocalProgress | null>(null);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [read, setRead] = useState<{
+    identity: ReturnType<typeof captureSessionState>;
+    progress: LocalProgress | null;
+    errorMessage: string;
+  } | null>(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -26,15 +29,20 @@ export function usePlayerProgress() {
         const local = await localProgressStore.get(accountId);
         // Późniejszy odczyt po zapisie ma pierwszeństwo przed wcześniejszym wynikiem.
         if (current() && version === readVersion) {
-          setProgress(local);
-          setErrorMessage('');
+          setRead({ identity, progress: local, errorMessage: '' });
         }
       } catch {
-        if (current() && version === readVersion) setErrorMessage('Nie udało się odczytać postępu.');
+        if (current() && version === readVersion) {
+          setRead(previous => ({
+            identity,
+            progress: previous?.identity === identity ? previous.progress : null,
+            errorMessage: 'Nie udało się odczytać postępu.',
+          }));
+        }
       }
     }
 
-    setErrorMessage('');
+    setRead(previous => previous?.identity === identity ? { ...previous, errorMessage: '' } : null);
     const unsubscribe = localProgressStore.subscribe(accountId, () => { void refresh(); });
     void refresh();
     // Sieć nie blokuje lokalnego odczytu; progressStore powiadomi hook po scaleniu danych.
@@ -46,5 +54,11 @@ export function usePlayerProgress() {
     };
   }, [session, isGuest, retry]);
 
-  return { progress, errorMessage, retry: () => setRetry(value => value + 1) };
+  // Zmiana sesji unieważnia poprzedni odczyt już podczas renderowania, przed uruchomieniem efektu.
+  const currentRead = read && isCurrentSessionState(read.identity) ? read : null;
+  return {
+    progress: currentRead?.progress ?? null,
+    errorMessage: currentRead?.errorMessage ?? '',
+    retry: () => setRetry(value => value + 1),
+  };
 }
